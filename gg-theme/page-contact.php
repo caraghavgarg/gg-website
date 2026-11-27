@@ -12,7 +12,7 @@ $map = function_exists( 'ggs_setting' ) ? ggs_setting( 'map_query' ) : '';
 <div class="content-area">
 	<div class="wrap">
 		<?php if ( $map ) : ?>
-			<div class="map-frame"><iframe title="Map: head office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=<?php echo rawurlencode( $map ); ?>&amp;output=embed"></iframe></div>
+			<div class="map-frame"><iframe title="Map: Garg Garg &amp; Associates, Kurukshetra office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=<?php echo rawurlencode( $map ); ?>&amp;output=embed"></iframe></div>
 		<?php endif; ?>
 		<div class="contact-grid" style="margin-top:36px">
 			<div>
@@ -29,7 +29,7 @@ $map = function_exists( 'ggs_setting' ) ? ggs_setting( 'map_query' ) : '';
 					<?php if ( ggt( 'whatsapp' ) ) : ?><li><?php echo ggt_icon( 'chat' ); // phpcs:ignore ?><span><a href="https://wa.me/<?php echo esc_attr( ggt( 'whatsapp' ) ); ?>" target="_blank" rel="noopener">Chat on WhatsApp</a></span></li><?php endif; ?>
 					<li><?php echo ggt_icon( 'clock' ); // phpcs:ignore ?><span><?php echo esc_html( ggt( 'hours' ) ); ?></span></li>
 				</ul>
-				<?php if ( $map ) : ?><p class="gg-note"><a href="https://www.google.com/maps/search/?api=1&amp;query=<?php echo rawurlencode( $map ); ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a></p><?php endif; ?>
+				<?php if ( $map && function_exists( 'ggs_map_url' ) ) : ?><p class="map-links"><a class="gg-btn gg-btn--orange" href="<?php echo esc_url( ggs_map_url( 'directions' ) ); ?>" target="_blank" rel="noopener">Get directions ↗</a> <a class="gg-btn gg-btn--line" href="<?php echo esc_url( ggs_map_url() ); ?>" target="_blank" rel="noopener">View on Google Maps ↗</a></p><?php endif; ?>
 			</div>
 		</div>
 	</div>

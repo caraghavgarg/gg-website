@@ -10,7 +10,7 @@ $services = function_exists( 'ggs_services' ) ? ggs_services() : array();
 		<div>
 			<h2><?php echo esc_html( ggt( 'firm_name' ) ); ?></h2>
 			<ul class="foot-list">
-				<?php if ( ggt( 'address' ) ) : ?><li><?php echo ggt_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( preg_replace( '/\s*\n\s*/', ', ', ggt( 'address' ) ) ); ?></span></li><?php endif; ?>
+				<?php if ( ggt( 'address' ) ) : ?><li><?php echo ggt_icon( 'pin' ); // phpcs:ignore ?><span><?php echo esc_html( preg_replace( '/\s*\n\s*/', ', ', ggt( 'address' ) ) ); ?><?php if ( function_exists( 'ggs_map_url' ) ) : ?><br><a href="<?php echo esc_url( ggs_map_url() ); ?>" target="_blank" rel="noopener">Find us on Google Maps ↗</a><?php endif; ?></span></li><?php endif; ?>
 				<?php if ( ggt( 'email' ) ) : ?><li><?php echo ggt_icon( 'mail' ); // phpcs:ignore ?><a href="mailto:<?php echo esc_attr( ggt( 'email' ) ); ?>"><?php echo esc_html( ggt( 'email' ) ); ?></a></li><?php endif; ?>
 				<?php if ( ggt( 'phone' ) ) : ?><li><?php echo ggt_icon( 'phone' ); // phpcs:ignore ?><a href="<?php echo esc_attr( ggt_tel( ggt( 'phone' ) ) ); ?>"><?php echo esc_html( ggt( 'phone' ) ); ?></a></li><?php endif; ?>
 				<?php if ( ggt( 'whatsapp' ) ) : ?><li><?php echo ggt_icon( 'chat' ); // phpcs:ignore ?><a href="https://wa.me/<?php echo esc_attr( ggt( 'whatsapp' ) ); ?>" target="_blank" rel="noopener">WhatsApp</a></li><?php endif; ?>
