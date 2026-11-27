@@ -482,6 +482,9 @@ function ggs_build_menus( $ids ) {
 		if ( 'gst' === $slug && ! empty( $ids['gst-registration-drafter'] ) ) {
 			ggs_menu_add( $res_bar, array( 'menu-item-title' => 'GST Registration Drafter', 'menu-item-object' => 'page', 'menu-item-object-id' => $ids['gst-registration-drafter'], 'menu-item-type' => 'post_type' ), $head );
 		}
+		if ( 'others' === $slug ) {
+			ggs_menu_add( $res_bar, ggs_lei_item(), $head );
+		}
 	}
 	ggs_menu_reset( 'Extra Bar A' );
 	ggs_menu_reset( 'Extra Bar B' );
@@ -492,3 +495,33 @@ function ggs_build_menus( $ids ) {
 	$locations['resources'] = $res_bar;
 	set_theme_mod( 'nav_menu_locations', $locations );
 }
+
+/** LEI registration link under Resources Bar → Others. */
+function ggs_lei_item() {
+	return array( 'menu-item-title' => 'LEI Apply', 'menu-item-url' => 'https://www.legalentityidentifier.in/?ref=15b8sa', 'menu-item-type' => 'custom',
+		'menu-item-target' => '_blank', 'menu-item-xfn' => 'noopener nofollow sponsored' );
+}
+
+/** Add the LEI link to the live menu once, without re-running setup. */
+add_action( 'admin_init', function () {
+	if ( (int) get_option( 'ggs_lei_link' ) >= 1 || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	update_option( 'ggs_lei_link', 1 );
+	$menu = wp_get_nav_menu_object( 'Resources Bar' );
+	if ( ! $menu ) {
+		return;
+	}
+	$head = 0;
+	foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $it ) {
+		if ( false !== strpos( $it->url, 'legalentityidentifier.in' ) ) {
+			return;
+		}
+		if ( 0 === (int) $it->menu_item_parent && 'Others' === $it->title ) {
+			$head = (int) $it->ID;
+		}
+	}
+	if ( $head ) {
+		ggs_menu_add( $menu->term_id, ggs_lei_item(), $head );
+	}
+} );
