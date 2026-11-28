@@ -68,5 +68,9 @@ add_action( 'wp_head', function () {
 
 /** Map embed pinned to the office's exact position (a name search only finds the town). */
 function ggs_map_embed_url() {
-	return 'https://maps.google.com/maps?q=' . GGS_GEO[0] . ',' . GGS_GEO[1] . '&z=17&hl=en&output=embed';
+	// Google's own "Embed a map" link for the firm's listing (shows the name, rating and address card).
+	$fid  = '0x390e4727abf231b9%3A0xc53959b9f530588d';
+	$name = rawurlencode( 'Garg Garg & Associates' );
+	return 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1200!2d' . GGS_GEO[1] . '!3d' . GGS_GEO[0]
+		. '!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s' . $fid . '!2s' . $name . '!5e0!3m2!1sen!2sin!4v1764300000000';
 }
