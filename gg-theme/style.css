@@ -3,7 +3,7 @@ Theme Name:   GG Theme
 Theme URI:    https://ggassociates.in/
 Description:  Custom theme for Garg Garg & Associates and group, in a warm brown and orange style: textured background, serif headings, two-line main menu, separate professional utilities bar, illustrated tiles. Use with the GG Site plugin.
 Author:       Garg Garg & Associates
-Version: 2.5.1
+Version: 2.5.3
 Requires at least: 6.4
 Requires PHP: 7.4
 License:      GPL-2.0-or-later
@@ -535,3 +535,9 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--orange);
 @media print { .head, .primary-nav, .tools, .site-foot, .foot-bottom, .cta, .gg-form { display: none; } body { background: #fff; color: #000; } }
 
 .map-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.map-frame { position: relative; }
+.map-label { position: absolute; top: 12px; left: 12px; z-index: 2; max-width: min(320px, calc(100% - 24px)); background: #fff; color: #1d1e21; padding: 10px 14px; box-shadow: 0 2px 8px rgba(0,0,0,.3); border-left: 4px solid var(--orange, #f36a17); font-size: .86rem; line-height: 1.4; }
+.map-label b { display: block; font-size: .98rem; }
+.map-label span { display: block; color: #555; }
+.map-label a { display: inline-block; margin-top: 4px; color: #b4470a; font-weight: 600; }
+@media (max-width: 600px) { .map-label { top: 8px; left: 8px; padding: 6px 10px; font-size: .78rem; max-width: 70%; } .map-label span { display: none; } }
