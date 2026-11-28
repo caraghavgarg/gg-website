@@ -1,0 +1,72 @@
+/* Registration forms: plain, step by step, phone-friendly. Uses the theme's colours. */
+.rg-ready { border: 1px solid var(--rule, #55585e); border-left: 4px solid var(--orange, #f36a17); background: var(--panel, #3b3d41); padding: 18px 22px; margin: 0 0 26px; }
+.rg-ready h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.rg-ready h3 { margin: 0 0 6px; font-size: 1rem; color: var(--orange-2, #ff8f45); }
+.rg-ready-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 30px; }
+.rg-ready ul { margin: 0 0 10px; padding-left: 1.2em; }
+.rg-ready li { margin: 3px 0; }
+
+.rg-form { max-width: 1100px; }
+.rg-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 22px; padding: 0; counter-reset: s; }
+.rg-steps button { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: var(--panel, #3b3d41); color: var(--text, #fff); border: 1px solid var(--rule, #55585e); font-family: inherit; font-weight: 600; font-size: .92rem; line-height: 1.2; cursor: pointer; }
+.rg-steps button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--deep, #18191b); font-size: .8rem; }
+.rg-steps button[aria-selected="true"] { border-color: var(--orange, #f36a17); background: var(--deep, #18191b); }
+.rg-steps button[aria-selected="true"] span, .rg-steps button.done span { background: var(--orange, #f36a17); }
+.rg-steps button.done span { font-size: 0; }
+.rg-steps button.done span::after { content: "✓"; font-size: .8rem; }
+
+.rg-pane h2 { margin: 0 0 6px; font-size: 1.4rem; }
+.rg-note { color: var(--muted, #c9cbd0); font-size: .93rem; margin: 0 0 16px; }
+.rg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+.rg-wide { grid-column: 1 / -1; }
+.rg-field label, .rg-field legend { display: block; font-weight: 600; margin-bottom: 6px; font-size: .95rem; }
+.rg-field input, .rg-field select, .rg-field textarea { width: 100%; padding: 10px 12px; font: inherit; color: #1d1e21; background: #fff; border: 1px solid #b9bbbf; border-radius: 3px; min-height: 44px; }
+.rg-field input[type=file] { background: var(--deep, #18191b); color: var(--text, #fff); border-style: dashed; padding: 9px; }
+.rg-field input:focus, .rg-field select:focus, .rg-field textarea:focus { outline: 3px solid var(--orange-2, #ff8f45); outline-offset: 0; }
+.rg-field fieldset { border: 0; margin: 0; padding: 0; }
+.rg-hint, .rg-fhint { display: block; margin-top: 5px; font-size: .84rem; color: var(--muted, #c9cbd0); }
+.rg-fhint { color: #9be29b; }
+.rg-fhint.rg-warn, .rg-err { color: #ff9b8f; font-weight: 600; display: block; margin-top: 5px; font-size: .86rem; }
+.rg-bad input, .rg-bad select, .rg-bad textarea { border: 2px solid #e5533d; }
+.rg-chk { display: flex !important; gap: 10px; align-items: flex-start; font-weight: 400 !important; margin: 6px 0; }
+.rg-chk input { width: 20px; height: 20px; min-height: 0; margin-top: 2px; accent-color: var(--orange, #f36a17); flex-shrink: 0; }
+.rq { color: var(--orange-2, #ff8f45); }
+
+.rg-person { border: 1px solid var(--rule, #55585e); margin: 0 0 14px; background: var(--panel, #3b3d41); }
+.rg-ph { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; }
+.rg-ph b { cursor: pointer; font-size: 1.05rem; flex: 1; }
+.rg-ph b::before { content: "▸ "; color: var(--orange, #f36a17); }
+.rg-open .rg-ph b::before { content: "▾ "; }
+.rg-who { font-weight: 400; color: var(--muted, #c9cbd0); }
+.rg-person > .rg-grid { display: none; padding: 4px 16px 18px; }
+.rg-person.rg-open > .rg-grid { display: grid; }
+.rg-del { background: none; border: 1px solid var(--rule, #55585e); color: var(--text, #fff); padding: 5px 10px; cursor: pointer; font: inherit; font-size: .85rem; }
+.rg-del:hover { border-color: #e5533d; color: #ff9b8f; }
+.rg-add { margin: 4px 0 8px; }
+
+.rg-nav { display: flex; justify-content: space-between; gap: 12px; margin: 26px 0 10px; padding-top: 18px; border-top: 1px solid var(--rule, #55585e); }
+.rg-nav .rg-next, .rg-nav .rg-submit { margin-left: auto; }
+.rg-review { background: var(--panel, #3b3d41); padding: 6px 18px 12px; margin-bottom: 18px; }
+.rg-review h3 { margin: 14px 0 6px; color: var(--orange-2, #ff8f45); font-size: 1.05rem; }
+.rg-review h4 { margin: 10px 0 4px; }
+.rg-review dl { display: grid; grid-template-columns: minmax(160px, 38%) 1fr; gap: 4px 14px; margin: 0; font-size: .92rem; }
+.rg-review dt { color: var(--muted, #c9cbd0); }
+.rg-review dd { margin: 0; word-break: break-word; }
+.rg-consent { margin: 16px 0 !important; }
+.rg-progress { font-weight: 600; color: var(--orange-2, #ff8f45); }
+.rg-done h2 { margin-top: 0; }
+
+@media (max-width: 760px) {
+	.rg-grid, .rg-ready-cols { grid-template-columns: 1fr; }
+	.rg-steps button { padding: 7px 10px; font-size: .82rem; }
+	.rg-review dl { grid-template-columns: 1fr; }
+	.rg-review dt { margin-top: 6px; }
+}
+.rg-hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 10px 0 22px; }
+.rg-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; background: var(--panel, #3b3d41); border: 1px solid var(--rule, #55585e); border-top: 4px solid var(--orange, #f36a17); color: var(--text, #fff); text-decoration: none; }
+.rg-card b { font-size: 1.2rem; }
+.rg-card span { color: var(--muted, #c9cbd0); font-size: .93rem; flex: 1; }
+.rg-card em { font-style: normal; font-weight: 700; color: var(--orange-2, #ff8f45); }
+.rg-card:hover { border-color: var(--orange, #f36a17); }
+.entry .rg-steps li, .rg-steps li { list-style: none; margin: 0; padding: 0; counter-increment: none; }
+.entry .rg-steps li::before, .rg-steps li::before, .entry .rg-steps li::marker { content: none; display: none; }

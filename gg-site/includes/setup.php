@@ -458,6 +458,9 @@ function ggs_build_menus( $ids ) {
 			), $res );
 		}
 	}
+	if ( function_exists( 'ggs_reg_add_menu' ) ) {
+		ggs_reg_add_menu( $main );
+	}
 	ggs_menu_add( $main, array( 'menu-item-title' => 'Contact', 'menu-item-object' => 'page', 'menu-item-object-id' => $ids['contact'], 'menu-item-type' => 'post_type', 'menu-item-description' => 'Get in touch' ) );
 
 	$util = ggs_menu_reset( 'Utilities Toolbar' );
