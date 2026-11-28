@@ -529,7 +529,7 @@ function ggs_reg_notify( $post_id, $data ) {
 			. ( ! empty( $data['pending'] ) ? '<p>The following details and documents are still pending. Please send them to us by replying to this email or on WhatsApp at ' . esc_html( ggs_setting( 'phone' ) ) . ', quoting your reference number:</p>' . ggs_reg_pending_html( $data['pending'] ) : '<p>We have received all the required details and documents.</p>' )
 			. '<p>Our team will review everything and contact you if anything more is needed.</p><p>Regards,<br>' . esc_html( $firm ) . '<br>' . esc_html( ggs_setting( 'phone' ) ) . ' · ' . esc_html( ggs_setting( 'email' ) ) . '</p></div>';
 		$subject = ( ! empty( $data['pending'] ) ? 'Pending documents – ' : 'We have received your details – ' ) . $data['ref'];
-		wp_mail( $e['c_email'], $subject, $ack, array( 'Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . $firm . ' <' . ggs_setting( 'email' ) . '>' ) );
+		wp_mail( $e['c_email'], $subject, $ack, array( 'Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . ggs_reg_reply_to() ) );
 	}
 }
 
@@ -770,4 +770,13 @@ function ggs_reg_pending_html( $pending ) {
 		$o .= '</ul>';
 	}
 	return $o . '</div>';
+}
+
+/** Client replies go to every office address in Settings → GG Site → "Business structure enquiry emails". */
+function ggs_reg_reply_to() {
+	$to = array_filter( array_map( 'trim', explode( ',', (string) ggs_setting( 'structure_emails' ) ) ), 'is_email' );
+	if ( ! $to ) {
+		$to = array( ggs_setting( 'email' ) );
+	}
+	return implode( ', ', $to );
 }
