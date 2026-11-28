@@ -12,7 +12,7 @@ $map = function_exists( 'ggs_setting' ) ? ggs_setting( 'map_query' ) : '';
 <div class="content-area">
 	<div class="wrap">
 		<?php if ( $map ) : ?>
-			<div class="map-frame"><div class="map-label"><b><?php echo esc_html( ggt( 'firm_name' ) ); ?></b><span><?php echo esc_html( preg_replace( '/\s*\n\s*/', ', ', ggt( 'address' ) ) ); ?></span><?php if ( function_exists( 'ggs_map_url' ) ) : ?><a href="<?php echo esc_url( ggs_map_url() ); ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a><?php endif; ?></div><iframe title="Map: Garg Garg &amp; Associates, Kurukshetra office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="<?php echo esc_url( function_exists( 'ggs_map_embed_url' ) ? ggs_map_embed_url() : 'https://www.google.com/maps?q=' . rawurlencode( $map ) . '&output=embed' ); ?>"></iframe></div>
+			<div class="map-frame"><div class="map-pin-label" aria-hidden="true"><b><?php echo esc_html( ggt( 'firm_name' ) ); ?></b><span>Chartered Accountants</span></div><div class="map-label"><b><?php echo esc_html( ggt( 'firm_name' ) ); ?></b><span><?php echo esc_html( preg_replace( '/\s*\n\s*/', ', ', ggt( 'address' ) ) ); ?></span><?php if ( function_exists( 'ggs_map_url' ) ) : ?><a href="<?php echo esc_url( ggs_map_url() ); ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a><?php endif; ?></div><iframe title="Map: Garg Garg &amp; Associates, Kurukshetra office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="<?php echo esc_url( function_exists( 'ggs_map_embed_url' ) ? ggs_map_embed_url() : 'https://www.google.com/maps?q=' . rawurlencode( $map ) . '&output=embed' ); ?>"></iframe></div>
 		<?php endif; ?>
 		<div class="contact-grid" style="margin-top:36px">
 			<div>
