@@ -11,10 +11,14 @@
       cur = n;
       panes.forEach(function (p, i) { p.hidden = i !== n; });
       tabs.forEach(function (t, i) { t.setAttribute('aria-selected', i === n ? 'true' : 'false'); t.classList.toggle('done', i < n); });
+      if (panes[n].dataset.pending) pending();
       if (n === panes.length - 1) review();
       var top = form.getBoundingClientRect().top + window.scrollY - 90;
       window.scrollTo({ top: top, behavior: 'smooth' });
     }
+
+    /* A field is skipped only when a show-rule hides it (other steps are hidden but still count). */
+    function off(el) { var b = el.closest('[data-show]'); return !!(b && b.hidden); }
 
     /* ---- conditional fields ---- */
     function applyShow(scope) {
@@ -31,7 +35,7 @@
 
     /* ---- validation of one step ---- */
     function fieldOk(el) {
-      if (el.closest('[hidden]')) return true;
+      if (off(el)) return true;
       if (el.type === 'file') return !el.required || el.files.length > 0;
       if (el.required && !el.value.trim()) return false;
       if (el.value && el.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
@@ -39,32 +43,39 @@
       if (el.value && el.pattern) return new RegExp('^(?:' + el.pattern + ')$').test(el.value.trim());
       return true;
     }
+    function markTab(pane, n) {
+      var t = tabs[panes.indexOf(pane)], b = t.querySelector('.rg-left');
+      if (b) b.remove();
+      if (n) { b = document.createElement('i'); b.className = 'rg-left'; b.textContent = n; t.appendChild(b); }
+    }
     function check(pane) {
       var bad = [];
-      pane.querySelectorAll('.rg-field').forEach(function (f) { f.classList.remove('rg-bad'); var m = f.querySelector('.rg-err'); if (m) m.remove(); });
+      pane.querySelectorAll('.rg-field').forEach(function (f) { f.classList.remove('rg-bad', 'rg-blank'); var m = f.querySelector('.rg-err'); if (m) m.remove(); });
       pane.querySelectorAll('input:not([type=checkbox]):not([type=hidden]), select, textarea').forEach(function (el) {
         if (el.closest('.gg-hp') || el.name === 'human') return;
         if (!fieldOk(el)) bad.push(el);
       });
       pane.querySelectorAll('fieldset[data-req]').forEach(function (fs) {
-        if (!fs.closest('[hidden]') && !fs.querySelector('input:checked')) bad.push(fs);
+        if (!off(fs) && !fs.querySelector('input:checked')) bad.push(fs);
       });
       bad.forEach(function (el) {
         var f = el.closest('.rg-field');
-        f.classList.add('rg-bad');
+        f.classList.add(pane.dataset.must ? 'rg-bad' : 'rg-blank');
         var msg = document.createElement('small');
-        msg.className = 'rg-err';
-        msg.textContent = el.type === 'file' ? 'Please upload this document.' : el.type === 'email' && el.value ? 'Please check this email address.' : el.type === 'tel' && el.value ? 'Please enter a 10-digit mobile number.' : el.tagName === 'FIELDSET' ? 'Please tick at least one.' : 'Please fill this in.';
+        msg.className = pane.dataset.must ? 'rg-err' : 'rg-err rg-soft';
+        msg.textContent = !pane.dataset.must ? 'Not filled yet – it will go in your pending list.' : el.type === 'file' ? 'Please upload this document.' : el.type === 'email' && el.value ? 'Please check this email address.' : el.type === 'tel' && el.value ? 'Please enter a 10-digit mobile number.' : el.tagName === 'FIELDSET' ? 'Please tick at least one.' : 'Please fill this in.';
         f.appendChild(msg);
       });
-      var shares = pane.querySelectorAll('[data-k="share"]');
-      if (!bad.length && shares.length > 1) {
-        var sum = 0;
-        shares.forEach(function (s) { sum += parseFloat(s.value) || 0; });
-        if (Math.abs(sum - 100) > 0.01) {
-          alert('The share percentages add up to ' + Math.round(sum * 100) / 100 + '%. They should add up to 100%.');
-          return false;
+      var old = pane.querySelector('.rg-skipnote'); if (old) old.remove();
+      if (!pane.dataset.must) {
+        if (bad.length) {
+          var note = document.createElement('p');
+          note.className = 'rg-skipnote';
+          note.textContent = bad.length + ' item' + (bad.length > 1 ? 's were' : ' was') + ' left blank on this step. You can continue; ' + (bad.length > 1 ? 'they are' : 'it is') + ' added to your pending list.';
+          pane.querySelector('.rg-nav').before(note);
         }
+        markTab(pane, bad.length);
+        return true;
       }
       if (bad.length) {
         var first = bad[0].closest('.rg-field');
@@ -152,6 +163,47 @@
     function bindFiles(scope) { scope.querySelectorAll('input[type=file]').forEach(function (i) { i.addEventListener('change', function () { shrink(i); }); }); }
     bindFiles(form);
 
+    /* ---- pending list (what is still missing) ---- */
+    function missingIn(scope) {
+      var out = [];
+      scope.querySelectorAll('.rg-field').forEach(function (f) {
+        if (off(f)) return;
+        var el = f.querySelector('input:not([type=checkbox]), select, textarea'), fs = f.querySelector('fieldset[data-req]');
+        var lab = ((f.querySelector('label,legend') || {}).textContent || '').replace('*', '').trim();
+        if (fs) { if (!fs.querySelector('input:checked')) out.push(lab); return; }
+        if (!el || !el.required) return;
+        if (el.type === 'file' ? !el.files.length : !el.value.trim()) out.push((el.type === 'file' ? 'Document: ' : '') + lab);
+      });
+      return out;
+    }
+    function pending() {
+      var html = '', count = 0;
+      panes.forEach(function (p) {
+        if (p.dataset.pending || p.dataset.must || !p.querySelector('.rg-field')) return;
+        var title = p.querySelector('h2').textContent;
+        var people = p.querySelectorAll('.rg-person');
+        if (people.length) {
+          var box = p.querySelector('.rg-people');
+          people.forEach(function (c) {
+            var m = missingIn(c);
+            if (m.length) { count += m.length; html += '<h3>' + esc(c.querySelector('.rg-ph b').textContent) + '</h3><ul><li>' + m.map(esc).join('</li><li>') + '</li></ul>'; }
+          });
+          var shortBy = +box.dataset.min - people.length;
+          if (shortBy > 0) { count++; html += '<h3>' + esc(title) + '</h3><ul><li>Details of ' + shortBy + ' more ' + esc(box.dataset.one.toLowerCase()) + '</li></ul>'; }
+          var shares = p.querySelectorAll('[data-k="share"]'), sum = 0, any = false;
+          shares.forEach(function (s) { if (s.value !== '') { any = true; sum += parseFloat(s.value) || 0; } });
+          if (any && shares.length > 1 && Math.abs(sum - 100) > 0.01) { count++; html += '<h3>' + esc(title) + '</h3><ul><li>Share percentages add up to ' + Math.round(sum * 100) / 100 + '%; they should add up to 100%. Please correct or tell us.</li></ul>'; }
+        } else {
+          var m = missingIn(p);
+          if (m.length) { count += m.length; html += '<h3>' + esc(title) + '</h3><ul><li>' + m.map(esc).join('</li><li>') + '</li></ul>'; }
+        }
+      });
+      var box2 = form.querySelector('.rg-pending');
+      box2.innerHTML = count
+        ? '<div class="rg-pending-box"><p><b>' + count + ' item' + (count > 1 ? 's are' : ' is') + ' pending.</b> Go back to fill any of them now, or submit and send them later.</p>' + html + '</div>'
+        : '<div class="rg-pending-ok"><b>Nothing pending.</b> All required details and documents are filled in.</div>';
+    }
+
     /* ---- review ---- */
     function review() {
       var out = '';
@@ -163,7 +215,7 @@
           if (people.length) out += '<h4>' + esc(g.querySelector('.rg-ph b').textContent) + '</h4>';
           out += '<dl>';
           g.querySelectorAll('.rg-field').forEach(function (f) {
-            if (f.closest('[hidden]')) return;
+            if (off(f)) return;
             var lab = (f.querySelector('label,legend') || {}).textContent || '', val = '';
             var inp = f.querySelector('input:not([type=checkbox]),select,textarea');
             if (f.querySelector('fieldset')) val = Array.prototype.map.call(f.querySelectorAll('input:checked'), function (c) { return c.value; }).join(', ');
@@ -182,6 +234,8 @@
     form.addEventListener('submit', function (e) {
       var total = 0;
       form.querySelectorAll('input[type=file]').forEach(function (i) { if (i.files[0]) total += i.files[0].size; });
+      var mustPane = form.querySelector('.rg-pane[data-must]');
+      if (mustPane && !check(mustPane)) { e.preventDefault(); show(panes.indexOf(mustPane)); setTimeout(function () { check(mustPane); }, 50); alert('Please fill in your name, mobile and email so that we can reach you.'); return; }
       var human = form.querySelector('[name=human]'), consent = form.querySelector('[name=consent]');
       if (!human.value.trim()) { e.preventDefault(); alert('Please answer the check question.'); human.focus(); return; }
       if (!consent.checked) { e.preventDefault(); alert('Please tick the confirmation box.'); return; }

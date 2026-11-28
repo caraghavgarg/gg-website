@@ -167,7 +167,7 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 	$status = isset( $_GET['reg'] ) ? sanitize_key( wp_unslash( $_GET['reg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 	if ( 'sent' === $status ) {
 		$ref = isset( $_GET['ref'] ) ? sanitize_text_field( wp_unslash( $_GET['ref'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		return '<div class="gg-alert gg-alert--ok rg-done" role="status"><h2>Thank you, your details have reached our office.</h2><p>Your reference number is <b>' . esc_html( $ref ) . '</b>. A confirmation has been sent to your email. We will review the documents and call you if anything more is needed.</p><p><a class="gg-btn gg-btn--orange" href="' . esc_url( get_permalink() ) . '">Submit another</a></p></div>';
+		return '<div class="gg-alert gg-alert--ok rg-done" role="status"><h2>Thank you, your details have reached our office.</h2><p>Your reference number is <b>' . esc_html( $ref ) . '</b>. A confirmation has been sent to your email, with the list of any details or documents still pending. You can send those to us later.</p><p><a class="gg-btn gg-btn--orange" href="' . esc_url( get_permalink() ) . '">Submit another</a></p></div>';
 	}
 	$errs = array(
 		'human' => 'The answer to the check question was not right. Please fill the form again.',
@@ -183,7 +183,7 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 	$hc = wp_hash( ( $qa + $qb ) . '|' . $ts . '|ggs-human' );
 
 	$tabs   = $def['tabs'];
-	$tabs[] = array( 'k' => 'contact', 'l' => 'Your contact', 'f' => array(
+	$tabs[] = array( 'k' => 'contact', 'l' => 'Your contact', 'must' => 1, 'note' => 'We need these to reach you. Everything else can be sent later.', 'f' => array(
 		array( 'k' => 'c_name', 'l' => 'Your name', 't' => 'text', 'req' => 1 ),
 		array( 'k' => 'c_mobile', 'l' => 'Mobile / WhatsApp', 't' => 'tel', 'req' => 1 ),
 		array( 'k' => 'c_email', 'l' => 'Email (confirmation comes here)', 't' => 'email', 'req' => 1 ),
@@ -209,11 +209,12 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 			<?php foreach ( $tabs as $n => $t ) : ?>
 				<li><button type="button" role="tab" data-step="<?php echo (int) $n; ?>" aria-selected="<?php echo 0 === $n ? 'true' : 'false'; ?>"><span><?php echo (int) $n + 1; ?></span><?php echo esc_html( $t['l'] ); ?></button></li>
 			<?php endforeach; ?>
-			<li><button type="button" role="tab" data-step="<?php echo count( $tabs ); ?>" aria-selected="false"><span><?php echo count( $tabs ) + 1; ?></span>Review &amp; submit</button></li>
+			<li><button type="button" role="tab" data-step="<?php echo count( $tabs ); ?>" aria-selected="false"><span><?php echo count( $tabs ) + 1; ?></span>Pending list</button></li>
+			<li><button type="button" role="tab" data-step="<?php echo count( $tabs ) + 1; ?>" aria-selected="false"><span><?php echo count( $tabs ) + 2; ?></span>Review &amp; submit</button></li>
 		</ol>
 
 		<?php foreach ( $tabs as $n => $t ) : ?>
-			<section class="rg-pane" data-pane="<?php echo (int) $n; ?>" <?php echo $n ? 'hidden' : ''; ?>>
+			<section class="rg-pane" data-pane="<?php echo (int) $n; ?>" <?php echo $n ? 'hidden' : ''; ?><?php echo empty( $t['must'] ) ? '' : ' data-must="1"'; ?>>
 				<h2><?php echo esc_html( $t['l'] ); ?></h2>
 				<?php if ( ! empty( $t['note'] ) ) : ?><p class="rg-note"><?php echo esc_html( $t['note'] ); ?></p><?php endif; ?>
 				<?php if ( ! empty( $t['group'] ) ) : $g = $t['group']; ?>
@@ -232,7 +233,17 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 			</section>
 		<?php endforeach; ?>
 
-		<section class="rg-pane" data-pane="<?php echo count( $tabs ); ?>" hidden>
+		<section class="rg-pane" data-pane="<?php echo count( $tabs ); ?>" data-pending="1" hidden>
+			<h2>Pending list</h2>
+			<p class="rg-note">Don't have everything right now? That's fine. You can submit today with whatever you have. We will email you this list, and you can send the remaining details and documents to us later by email or WhatsApp.</p>
+			<div class="rg-pending"></div>
+			<div class="rg-nav">
+				<button type="button" class="gg-btn gg-btn--line rg-prev">← Back</button>
+				<button type="button" class="gg-btn gg-btn--orange rg-next">Next →</button>
+			</div>
+		</section>
+
+		<section class="rg-pane" data-pane="<?php echo count( $tabs ) + 1; ?>" hidden>
 			<h2>Review &amp; submit</h2>
 			<div class="rg-review"></div>
 			<p class="rg-note">Files: PDF, JPG or PNG, up to <?php echo esc_html( size_format( $max_file ) ); ?> each. Photos are made smaller automatically before upload.</p>
@@ -365,7 +376,7 @@ function ggs_reg_handle() {
 				$n++;
 			}
 			if ( $n < $tab['group']['min'] ) {
-				$missing++;
+				$data['short'] = ( $tab['group']['min'] - $n );
 			}
 		} else {
 			foreach ( $tab['f'] as $f ) {
@@ -385,11 +396,12 @@ function ggs_reg_handle() {
 		$data['entity'][ $k ] = ggs_reg_clean( $e_in[ $k ] ?? '' );
 	}
 	$email = sanitize_email( $data['entity']['c_email'] );
-	if ( $missing || '' === $data['entity']['c_name'] || ! is_email( $email ) || '' === $data['entity']['c_mobile'] ) {
+	if ( '' === $data['entity']['c_name'] || ! is_email( $email ) || '' === $data['entity']['c_mobile'] ) {
 		ggs_reg_rmdir( $dir );
 		$go( 'error' );
 	}
 	$data['bad_files'] = $bad;
+	$data['pending']   = ggs_reg_pending( $def, $data );
 	file_put_contents( $dir . '/details.json', wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ); // phpcs:ignore
 	file_put_contents( $dir . '/details.html', ggs_reg_summary_html( $data, true ) ); // phpcs:ignore
 	if ( function_exists( 'ggs_reg_make_documents' ) ) {
@@ -402,7 +414,7 @@ function ggs_reg_handle() {
 		'post_status' => 'private',
 		'post_title'  => $ref . ' · ' . $def['short'] . ' · ' . $title,
 	) );
-	update_post_meta( $post, '_ggr', array( 'ref' => $ref, 'type' => $type, 'key' => wp_generate_password( 24, false, false ), 'client' => $data['entity']['c_name'], 'email' => $email, 'mobile' => $data['entity']['c_mobile'] ) );
+	update_post_meta( $post, '_ggr', array( 'ref' => $ref, 'type' => $type, 'key' => wp_generate_password( 24, false, false ), 'client' => $data['entity']['c_name'], 'email' => $email, 'mobile' => $data['entity']['c_mobile'], 'pending' => array_sum( array_map( 'count', $data['pending'] ) ) ) );
 	set_transient( $ip_key, $count + 1, HOUR_IN_SECONDS );
 
 	ggs_reg_notify( $post, $data );
@@ -461,6 +473,9 @@ function ggs_reg_summary_html( $data, $standalone = false ) {
 	$th = 'style="text-align:left;padding:6px 10px;background:#f4f4f2;width:38%;vertical-align:top;font-weight:600"';
 	$td = 'style="padding:6px 10px;vertical-align:top"';
 	$o  = '<h2 style="font:600 18px Arial,sans-serif;margin:16px 0 8px">' . esc_html( $data['form'] ) . ' · ' . esc_html( $data['ref'] ) . '</h2><p style="font:13px Arial,sans-serif;color:#555">Received ' . esc_html( $data['received'] ) . '</p>';
+	if ( isset( $data['pending'] ) ) {
+		$o .= ggs_reg_pending_html( $data['pending'] );
+	}
 	$o .= '<table style="border-collapse:collapse;width:100%;font:14px Arial,sans-serif">';
 	foreach ( $data['entity'] as $k => $v ) {
 		if ( '' === $v || array() === $v ) {
@@ -496,7 +511,7 @@ function ggs_reg_zip_url( $post_id ) {
 function ggs_reg_notify( $post_id, $data ) {
 	$to  = array_filter( array_map( 'trim', explode( ',', ggs_setting( 'structure_emails' ) ) ), 'is_email' );
 	$e   = $data['entity'];
-	$sub = 'New ' . $data['form'] . ' details: ' . ggs_reg_entity_name( $data ) . ' (' . $data['ref'] . ')';
+	$sub = 'New ' . $data['form'] . ' details: ' . ggs_reg_entity_name( $data ) . ' (' . $data['ref'] . ')' . ( ! empty( $data['pending'] ) ? ' – items pending' : ' – complete' );
 	$btn = '<p style="margin:18px 0"><a href="' . esc_url( ggs_reg_zip_url( $post_id ) ) . '" style="background:#f36a17;color:#fff;padding:10px 18px;text-decoration:none;font:600 14px Arial,sans-serif;border-radius:3px">Download details and documents (zip)</a></p>'
 		. '<p style="font:12px Arial,sans-serif;color:#666">The link works only when you are signed in to the website as administrator. Documents are not attached to this email to keep them private. ' . count( $data['files'] ) . ' file(s) received.</p>';
 	$body = '<div style="max-width:820px">' . $btn . ggs_reg_summary_html( $data ) . $btn . '</div>';
@@ -510,8 +525,11 @@ function ggs_reg_notify( $post_id, $data ) {
 	// Short acknowledgement to the client: no documents, no drafts.
 	if ( is_email( $e['c_email'] ) ) {
 		$firm = ggs_setting( 'firm_name' );
-		$ack  = '<div style="font:15px/1.5 Arial,sans-serif;max-width:620px"><p>Dear ' . esc_html( $e['c_name'] ) . ',</p><p>Thank you. We have received the details and documents for <b>' . esc_html( $data['form'] ) . ' – ' . esc_html( ggs_reg_entity_name( $data ) ) . '</b>.</p><p>Your reference number is <b>' . esc_html( $data['ref'] ) . '</b>. Our team will review everything and contact you if anything more is needed.</p><p>Regards,<br>' . esc_html( $firm ) . '<br>' . esc_html( ggs_setting( 'phone' ) ) . ' · ' . esc_html( ggs_setting( 'email' ) ) . '</p></div>';
-		wp_mail( $e['c_email'], 'We have received your details – ' . $data['ref'], $ack, array( 'Content-Type: text/html; charset=UTF-8' ) );
+		$ack  = '<div style="font:15px/1.5 Arial,sans-serif;max-width:620px"><p>Dear ' . esc_html( $e['c_name'] ) . ',</p><p>Thank you. We have received the details and documents for <b>' . esc_html( $data['form'] ) . ' – ' . esc_html( ggs_reg_entity_name( $data ) ) . '</b>.</p><p>Your reference number is <b>' . esc_html( $data['ref'] ) . '</b>.</p>'
+			. ( ! empty( $data['pending'] ) ? '<p>The following details and documents are still pending. Please send them to us by replying to this email or on WhatsApp at ' . esc_html( ggs_setting( 'phone' ) ) . ', quoting your reference number:</p>' . ggs_reg_pending_html( $data['pending'] ) : '<p>We have received all the required details and documents.</p>' )
+			. '<p>Our team will review everything and contact you if anything more is needed.</p><p>Regards,<br>' . esc_html( $firm ) . '<br>' . esc_html( ggs_setting( 'phone' ) ) . ' · ' . esc_html( ggs_setting( 'email' ) ) . '</p></div>';
+		$subject = ( ! empty( $data['pending'] ) ? 'Pending documents – ' : 'We have received your details – ' ) . $data['ref'];
+		wp_mail( $e['c_email'], $subject, $ack, array( 'Content-Type: text/html; charset=UTF-8', 'Reply-To: ' . $firm . ' <' . ggs_setting( 'email' ) . '>' ) );
 	}
 }
 
@@ -563,6 +581,7 @@ add_filter( 'manage_gg_registration_posts_columns', function () {
 add_action( 'manage_gg_registration_posts_custom_column', function ( $col, $id ) {
 	$m = get_post_meta( $id, '_ggr', true );
 	if ( 'client' === $col && is_array( $m ) ) {
+		echo ( ! empty( $m['pending'] ) ? '<b style="color:#b26a00">' . (int) $m['pending'] . ' item(s) pending</b><br>' : '<b style="color:#1f7a3a">Complete</b><br>' );
 		echo esc_html( $m['client'] ) . '<br><a href="mailto:' . esc_attr( $m['email'] ) . '">' . esc_html( $m['email'] ) . '</a> · ' . esc_html( $m['mobile'] );
 	}
 	if ( 'files' === $col && is_array( $m ) ) {
@@ -681,3 +700,74 @@ add_action( 'admin_init', function () {
 		ggs_reg_install_pages();
 	}
 } );
+
+/* ---------------------------------------------------------------- pending list */
+
+function ggs_reg_shown( $f, $values ) {
+	if ( empty( $f['show'] ) ) {
+		return true;
+	}
+	foreach ( $f['show'] as $k => $allowed ) {
+		if ( ! in_array( (string) ( $values[ $k ] ?? '' ), (array) $allowed, true ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Required details and documents the client did not give, grouped by section. */
+function ggs_reg_pending( $def, $data ) {
+	$out = array();
+	foreach ( $def['tabs'] as $tab ) {
+		if ( ! empty( $tab['group'] ) ) {
+			$g = $tab['group'];
+			foreach ( $data['people'] as $i => $p ) {
+				$miss = array();
+				foreach ( $g['f'] as $f ) {
+					if ( empty( $f['req'] ) || ! ggs_reg_shown( $f, $p ) || ( isset( $p[ $f['k'] ] ) && '' !== $p[ $f['k'] ] && array() !== $p[ $f['k'] ] ) ) {
+						continue;
+					}
+					$miss[] = ( 'file' === $f['t'] ? 'Document: ' : '' ) . $f['l'];
+				}
+				if ( $miss ) {
+					$out[ $g['one'] . ' ' . ( $i + 1 ) . ': ' . $p['name'] ] = $miss;
+				}
+			}
+			$short = (int) $g['min'] - count( $data['people'] );
+			if ( $short > 0 ) {
+				$out[ $tab['l'] ][] = 'Details and documents of ' . $short . ' more ' . strtolower( $g['one'] ) . ( $short > 1 ? 's' : '' ) . ' (at least ' . (int) $g['min'] . ' needed)';
+			}
+		} else {
+			$miss = array();
+			foreach ( $tab['f'] as $f ) {
+				$v = $data['entity'][ $f['k'] ] ?? '';
+				if ( empty( $f['req'] ) || ! ggs_reg_shown( $f, $data['entity'] ) || ( '' !== $v && array() !== $v ) ) {
+					continue;
+				}
+				$miss[] = ( 'file' === $f['t'] ? 'Document: ' : '' ) . $f['l'];
+			}
+			if ( $miss ) {
+				$out[ $tab['l'] ] = $miss;
+			}
+		}
+	}
+	if ( ! empty( $data['bad_files'] ) ) {
+		$out['Files not accepted'][] = 'One or more files could not be accepted (only PDF, JPG or PNG up to 8 MB). Please send them again.';
+	}
+	return $out;
+}
+
+function ggs_reg_pending_html( $pending ) {
+	if ( ! $pending ) {
+		return '<p style="font:14px Arial,sans-serif;color:#1f7a3a"><b>Nothing pending.</b> All required details and documents were received.</p>';
+	}
+	$o = '<div style="font:14px Arial,sans-serif;border-left:4px solid #e5a33d;background:#fff8ec;padding:10px 16px;margin:12px 0"><p style="margin:0 0 8px"><b>Pending details and documents</b></p>';
+	foreach ( $pending as $sec => $items ) {
+		$o .= '<p style="margin:8px 0 4px"><b>' . esc_html( $sec ) . '</b></p><ul style="margin:0 0 6px;padding-left:20px">';
+		foreach ( $items as $it ) {
+			$o .= '<li>' . esc_html( $it ) . '</li>';
+		}
+		$o .= '</ul>';
+	}
+	return $o . '</div>';
+}
