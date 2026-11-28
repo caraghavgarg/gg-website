@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GGT_VER', '2.5.0' );
+define( 'GGT_VER', (string) wp_get_theme( 'gg-theme' )->get( 'Version' ) ); // follows style.css, so browsers fetch fresh files after each update
 
 add_action( 'after_setup_theme', function () {
 	add_theme_support( 'title-tag' );
