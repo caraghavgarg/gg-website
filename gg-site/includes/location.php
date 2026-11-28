@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const GGS_GEO = array( 29.9692794, 76.8735374 );
+const GGS_GEO = array( 29.969483875, 76.873521307 );
 
 /** Google Maps link for the listing: 'view' or 'directions'. */
 function ggs_map_url( $kind = 'view' ) {
