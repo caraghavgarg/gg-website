@@ -65,3 +65,8 @@ add_action( 'wp_head', function () {
 	);
 	echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n"; // phpcs:ignore
 } );
+
+/** Map embed pinned to the office's exact position (a name search only finds the town). */
+function ggs_map_embed_url() {
+	return 'https://maps.google.com/maps?q=' . GGS_GEO[0] . ',' . GGS_GEO[1] . '&z=17&hl=en&output=embed';
+}

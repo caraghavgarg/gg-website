@@ -156,3 +156,11 @@ function ggs_updates_section() {
 	submit_button( 'Save access key' );
 	echo '</form>';
 }
+
+/** Install new versions of the GG plugin and theme automatically (WordPress checks twice a day). */
+add_filter( 'auto_update_plugin', function ( $update, $item ) {
+	return ( isset( $item->plugin ) && 'gg-site/gg-site.php' === $item->plugin ) ? true : $update;
+}, 10, 2 );
+add_filter( 'auto_update_theme', function ( $update, $item ) {
+	return ( isset( $item->theme ) && 'gg-theme' === $item->theme ) ? true : $update;
+}, 10, 2 );

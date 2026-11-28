@@ -12,7 +12,7 @@ $map = function_exists( 'ggs_setting' ) ? ggs_setting( 'map_query' ) : '';
 <div class="content-area">
 	<div class="wrap">
 		<?php if ( $map ) : ?>
-			<div class="map-frame"><iframe title="Map: Garg Garg &amp; Associates, Kurukshetra office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=<?php echo rawurlencode( $map ); ?>&amp;output=embed"></iframe></div>
+			<div class="map-frame"><iframe title="Map: Garg Garg &amp; Associates, Kurukshetra office" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="<?php echo esc_url( function_exists( 'ggs_map_embed_url' ) ? ggs_map_embed_url() : 'https://www.google.com/maps?q=' . rawurlencode( $map ) . '&output=embed' ); ?>"></iframe></div>
 		<?php endif; ?>
 		<div class="contact-grid" style="margin-top:36px">
 			<div>
