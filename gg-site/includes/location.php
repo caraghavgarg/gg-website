@@ -8,16 +8,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const GGS_GEO = array( 29.969483875, 76.873521307 );
+const GGS_GEO = array( 29.972694294, 76.869599729 );
 
 /** Google Maps link for the listing: 'view' or 'directions'. */
 function ggs_map_url( $kind = 'view' ) {
-	$q  = ggs_setting( 'map_query' );
-	$id = ggs_setting( 'map_place_id' );
+	// Uses the office's exact position: the Google listing's own pin is not yet on the building.
+	$ll = GGS_GEO[0] . ',' . GGS_GEO[1];
 	if ( 'directions' === $kind ) {
-		return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode( $q ) . ( $id ? '&destination_place_id=' . rawurlencode( $id ) : '' );
+		return 'https://www.google.com/maps/dir/?api=1&destination=' . $ll;
 	}
-	return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $q ) . ( $id ? '&query_place_id=' . rawurlencode( $id ) : '' );
+	return 'https://www.google.com/maps/search/?api=1&query=' . $ll;
 }
 
 /** Point the map at the firm's Google listing once (it used to show only the street address). */
