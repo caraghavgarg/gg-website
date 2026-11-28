@@ -3,7 +3,7 @@ Theme Name:   GG Theme
 Theme URI:    https://ggassociates.in/
 Description:  Custom theme for Garg Garg & Associates and group, in a warm brown and orange style: textured background, serif headings, two-line main menu, separate professional utilities bar, illustrated tiles. Use with the GG Site plugin.
 Author:       Garg Garg & Associates
-Version: 2.5.3
+Version: 2.5.5
 Requires at least: 6.4
 Requires PHP: 7.4
 License:      GPL-2.0-or-later
@@ -335,7 +335,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--orange);
 .contact-list li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); color: var(--muted); font-size: .95rem; white-space: pre-line; }
 .contact-list svg { width: 16px; height: 16px; fill: var(--orange); flex-shrink: 0; margin-top: 4px; }
 .contact-list a { color: var(--text); }
-.map-frame { border: 4px solid var(--rule); aspect-ratio: 16 / 9; background: var(--deep); }
+.map-frame { border: 4px solid var(--rule); height: clamp(260px, 38vh, 360px); background: var(--deep); }
 .map-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 .gg-form { scroll-margin-top: 20px; }
 .gg-form-grid { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
