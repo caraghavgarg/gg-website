@@ -44,6 +44,7 @@ add_shortcode( 'gg_enquiry', function ( $atts = array() ) {
 		$opts .= '<option' . selected( html_entity_decode( $c ), html_entity_decode( $pre ), false ) . '>' . esc_html( $c ) . '</option>';
 	}
 	$action = esc_url( admin_url( 'admin-post.php' ) );
+	ggs_no_page_cache();
 	$token  = wp_create_nonce( 'ggs_enquiry' );
 	$ts     = time();
 	// Human check: a small sum; the answer is never sent to the page, only a signed hash of it.

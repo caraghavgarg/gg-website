@@ -153,6 +153,7 @@ function ggs_reg_person_html( $type, $tab, $i ) {
 }
 
 add_shortcode( 'gg_registration', function ( $atts ) {
+	ggs_no_page_cache();
 	$a     = shortcode_atts( array( 'type' => '' ), $atts );
 	$type  = sanitize_key( $a['type'] );
 	$forms = ggs_reg_forms();
