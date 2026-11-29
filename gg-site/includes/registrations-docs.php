@@ -177,6 +177,36 @@ function ggs_particulars_rows( $p, $din_label, $last_label ) {
 	);
 }
 
+/**
+ * Consent of a director / subscriber to apply for and use his or her DSC for
+ * incorporation, with the token kept in the firm's custody until handed over
+ * to the holder personally.
+ */
+function ggs_doc_dsc_consent( $p, $company ) {
+	$firm = ggs_d( ggs_setting( 'firm_name' ), 'Garg Garg & Associates' );
+	$addr = str_replace( "\n", ', ', (string) ggs_setting( 'address' ) );
+	$role = strtolower( ggs_d( $p['role'] ?? '', 'director / subscriber' ) );
+	$nm   = ggs_d( $p['name'] );
+	return array(
+		array( 'h', 'CONSENT AND AUTHORISATION' ),
+		array( 'c', '**Application, use and safe custody of Digital Signature Certificate (DSC)**' ),
+		array( 'l', "To,\n" . $firm . ", Chartered Accountants\n" . $addr ),
+		array( 'l', '**Subject: Consent to apply for and use my DSC for incorporation of ' . $company . '**' ),
+		array( 'p', 'I, **' . ggs_who( $p ) . '**, holding PAN **' . ggs_d( strtoupper( $p['pan_no'] ?? '' ) ) . '**, mobile ' . ggs_d( $p['mobile'] ?? '' ) . ' and e-mail ' . ggs_d( $p['email'] ?? '' ) . ', am a proposed ' . $role . ' of **' . $company . '**. I hereby give my consent and authorise you as follows:' ),
+		array( 'p', '1. **Application for DSC** – to apply on my behalf to a licensed Certifying Authority for a Class 3 Digital Signature Certificate in my name, using the documents and details given by me. I shall personally complete the verification (OTP, video / mobile / e-mail verification) required by the Certifying Authority.' ),
+		array( 'p', '2. **Use of DSC** – to use my DSC to sign and file, on the MCA portal, SPICe+ Part A and Part B (INC-32), eMoA (INC-33), eAoA (INC-34), AGILE-PRO-S (INC-35), INC-9, DIR-2 and every resubmission, attachment or linked application required for the incorporation of the above company, including PAN, TAN, GSTIN, EPFO, ESIC and bank account applications made through these forms.' ),
+		array( 'p', '3. **Safe custody** – the DSC token, along with its PIN, shall be kept in your safe custody until I personally take possession of it. It shall be handed over only to me in person, or to a person authorised by me in writing, against written acknowledgement.' ),
+		array( 'p', '4. **No other use** – the DSC shall not be used for any purpose other than the incorporation of the above company without my further written consent.' ),
+		array( 'p', '5. I confirm that the information and documents given by me are true and correct, and I shall be responsible for the contents of the forms signed with my DSC on the basis of that information.' ),
+		array( 'p', '6. This consent shall remain valid until the company is incorporated and the DSC is handed over to me, unless withdrawn earlier by me in writing.' ),
+		array( 'l', "Place: ____________          Date: ____________" ),
+		ggs_sign_block( $nm, 'Proposed ' . $role ),
+		array( 'p', '**Acknowledgement of receipt of DSC** (to be filled at the time of handover)' ),
+		array( 'p', 'I, ' . $nm . ', have personally received my DSC token, Serial No. ____________, valid up to ____________, from ' . $firm . ' on ____________, in good condition.' ),
+		array( 'r', "(Signature)\n" . $nm ),
+	);
+}
+
 /* ---------------------------------------------------------------- company */
 
 function ggs_docs_company( $data ) {
@@ -202,6 +232,9 @@ function ggs_docs_company( $data ) {
 			ggs_sign_block( ggs_d( $p['name'] ), 'DIN: ' . ggs_d( $p['din'] ?? '', 'To be allotted' ) ),
 			array( 'i', 'Enclosures: (1) Proof of identity – PAN card; (2) Proof of residence – Aadhaar card / bank statement.' ),
 		);
+	}
+	foreach ( $data['people'] as $p ) {
+		$docs[ 'DSC Consent - ' . $p['name'] ] = ggs_doc_dsc_consent( $p, $name );
 	}
 	$docs['NOC from owner - Registered office'] = ggs_doc_noc( $data, 'company', $name, 'its directors' );
 
