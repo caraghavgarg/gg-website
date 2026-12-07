@@ -56,7 +56,12 @@
      "https://www.tdscpc.gov.in/"
     ]
    ],
-   "calc_widgets": [],
+   "calc_widgets": [
+    "hra",
+    "tdscalc",
+    "interest234",
+    "capgain"
+   ],
    "calcs": [
     [
      "Income & Tax Calculator (official)",
@@ -213,7 +218,10 @@
     ]
    ],
    "calc_widgets": [
-    "agm"
+    "agm",
+    "rocfee",
+    "llpfee",
+    "networth"
    ],
    "calcs": [],
    "others": [
@@ -401,7 +409,9 @@
    ],
    "calc_widgets": [
     "emi",
-    "deposit"
+    "loantenure",
+    "deposit",
+    "nsc"
    ],
    "calcs": [],
    "others": [

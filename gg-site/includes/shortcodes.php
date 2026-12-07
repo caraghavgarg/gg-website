@@ -3,7 +3,8 @@
  * Shortcodes used by the seeded pages. Each can also be placed in any page
  * with the Shortcode block.
  *
- *   [gg_calculator type="gst"]   one calculator (gst, gstinterest, agm, gratuity, pfesi, deposit, emi)
+ *   [gg_calculator type="gst"]   one calculator or table (see ggs_calc_groups() / ggs_util_titles())
+ *   [gg_utilities]               reference tables and look-ups (TDS rates, slabs, CII, fees, IFSC)
  *   [gg_calculators]             all calculators + official income-tax calculator link
  *   [gg_due_dates law="GST"]     due-date calendar (law optional; limit="6" for a short list)
  *   [gg_hub head="gst"]          Acts & Rules / Forms / Calculators / Others for one head
@@ -17,20 +18,56 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function ggs_calc_titles() {
+function ggs_calc_groups() {
 	return array(
-		'gst'         => 'GST Calculator',
-		'gstinterest' => 'GST Interest on Late Payment',
-		'agm'         => 'ROC Filing Due Dates (from AGM)',
-		'gratuity'    => 'Gratuity Calculator',
-		'pfesi'       => 'PF & ESI Contribution',
-		'deposit'     => 'FD / PPF Maturity',
-		'emi'         => 'Loan EMI Calculator',
+		'Income Tax'    => array(
+			'hra'         => 'HRA Exemption',
+			'capgain'     => 'Capital Gains on Property',
+			'interest234' => 'Interest 234A / 234B / 234C',
+			'tdscalc'     => 'TDS Calculator',
+		),
+		'GST'           => array(
+			'gst'         => 'GST Calculator',
+			'gstinterest' => 'GST Interest on Late Payment',
+		),
+		'Company & LLP' => array(
+			'agm'      => 'ROC Filing Due Dates (from AGM)',
+			'rocfee'   => 'ROC Filing Fee & Late Fee',
+			'llpfee'   => 'LLP Filing Fee & Late Fee',
+			'networth' => 'Net Worth of a Company',
+		),
+		'Labour Law'    => array(
+			'gratuity' => 'Gratuity Calculator',
+			'pfesi'    => 'PF & ESI Contribution',
+		),
+		'Finance'       => array(
+			'emi'        => 'Loan EMI Calculator',
+			'loantenure' => 'Loan Tenure from EMI',
+			'deposit'    => 'FD / PPF Maturity',
+			'nsc'        => 'NSC Interest & Maturity',
+		),
+	);
+}
+
+function ggs_calc_titles() {
+	return call_user_func_array( 'array_merge', array_values( ggs_calc_groups() ) );
+}
+
+/** Reference tables and look-ups shown on the Utilities page. */
+function ggs_util_titles() {
+	return array(
+		'tdsrates' => 'TDS Rate Chart 2026-27',
+		'slabs'    => 'Income Tax Rates 2026-27',
+		'ciitable' => 'Cost Inflation Index',
+		'deprates' => 'Depreciation Rates',
+		'rocfees'  => 'ROC Filing Fees',
+		'llpfees'  => 'LLP Filing Fees',
+		'ifsc'     => 'IFSC / MICR Finder',
 	);
 }
 
 function ggs_calc_html( $type ) {
-	if ( ! isset( ggs_calc_titles()[ $type ] ) ) {
+	if ( ! isset( ggs_calc_titles()[ $type ] ) && ! isset( ggs_util_titles()[ $type ] ) ) {
 		return '';
 	}
 	wp_enqueue_script( 'gg-calculators' );
@@ -43,20 +80,88 @@ add_shortcode( 'gg_calculator', function ( $atts ) {
 } );
 
 add_shortcode( 'gg_calculators', function () {
-	$out  = '<nav class="gg-chips" aria-label="Calculators">';
-	$out .= '<a href="#income-tax-calc">Income Tax</a>';
-	foreach ( ggs_calc_titles() as $k => $t ) {
+	$out = '<nav class="gg-calc-index" aria-label="Calculators">';
+	foreach ( ggs_calc_groups() as $g => $list ) {
+		$out .= '<div><b>' . esc_html( $g ) . '</b>' . ( 'Income Tax' === $g ? '<a href="#income-tax-calc">Income Tax (official)</a>' : '' );
+		foreach ( $list as $k => $t ) {
+			$out .= '<a href="#calc-' . esc_attr( $k ) . '">' . esc_html( $t ) . '</a>';
+		}
+		$out .= '</div>';
+	}
+	$out .= '<div><b>Rates &amp; look-ups</b><a href="' . esc_url( home_url( '/utilities/' ) ) . '">TDS rates, tax slabs, CII, depreciation, ROC &amp; LLP fees, IFSC →</a></div></nav>';
+	foreach ( ggs_calc_groups() as $g => $list ) {
+		$out .= '<h2 class="gg-calc-group" id="' . esc_attr( sanitize_title( $g ) ) . '">' . esc_html( $g ) . '</h2><div class="gg-calcs">';
+		if ( 'Income Tax' === $g ) {
+			$out .= '<div class="calc calc--link" id="income-tax-calc"><h3>Income Tax Calculator</h3>'
+				. '<p class="calc-sub">Tax under the Income-tax Act, 2025 (Tax Year 2026-27 onwards) or the Income-tax Act, 1961 (earlier years), old and new regime compared.</p>'
+				. '<p>We link to the Income Tax Department\'s own calculator so the slabs, rebate and surcharge are always the officially notified ones. Rates are also listed on our <a href="' . esc_url( home_url( '/utilities/#calc-slabs' ) ) . '">Utilities</a> page.</p>'
+				. '<p><a class="gg-btn gg-btn--gold" href="https://www.incometax.gov.in/iec/foportal/income-tax-calculator" target="_blank" rel="noopener">Open the official calculator ↗</a></p></div>';
+		}
+		foreach ( array_keys( $list ) as $k ) {
+			$out .= ggs_calc_html( $k );
+		}
+		$out .= '</div>';
+	}
+	return $out . '<p class="gg-note">Calculators give indicative figures only and are not professional advice. Rates and limits are editable in each calculator; confirm them against the current notification.</p>';
+} );
+
+add_shortcode( 'gg_utilities', function () {
+	$out = '<nav class="gg-chips" aria-label="Utilities">';
+	foreach ( ggs_util_titles() as $k => $t ) {
 		$out .= '<a href="#calc-' . esc_attr( $k ) . '">' . esc_html( $t ) . '</a>';
 	}
-	$out .= '</nav><div class="gg-calcs">';
-	$out .= '<div class="calc calc--link" id="income-tax-calc"><h3>Income Tax Calculator</h3>'
-		. '<p class="calc-sub">Tax under the Income-tax Act, 2025 (Tax Year 2026-27 onwards) or the Income-tax Act, 1961 (earlier years), old and new regime compared.</p>'
-		. '<p>We link to the Income Tax Department\'s own calculator so the slabs, rebate and surcharge are always the officially notified ones.</p>'
-		. '<p><a class="gg-btn gg-btn--gold" href="https://www.incometax.gov.in/iec/foportal/income-tax-calculator" target="_blank" rel="noopener">Open the official calculator ↗</a></p></div>';
-	foreach ( array_keys( ggs_calc_titles() ) as $k ) {
+	$out .= '</nav><div class="gg-utils">';
+	foreach ( array_keys( ggs_util_titles() ) as $k ) {
 		$out .= ggs_calc_html( $k );
 	}
-	return $out . '</div><p class="gg-note">Calculators give indicative figures only and are not professional advice. Rates and limits are editable in each calculator; confirm them against the current notification.</p>';
+	return $out . '</div><p class="gg-note">Rates as notified up to December 2026, for general information. Always confirm against the official notification before relying on them. See also <a href="' . esc_url( home_url( '/calculators/' ) ) . '">Calculators</a>.</p>';
+} );
+
+/** One-time: create the Utilities page and put it in the Utilities toolbar after Calculators. */
+add_action( 'admin_init', function () {
+	if ( (int) get_option( 'ggs_util_ver' ) >= 1 || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	update_option( 'ggs_util_ver', 1 );
+	$page = get_page_by_path( 'utilities' );
+	$pid  = $page ? $page->ID : wp_insert_post( array(
+		'post_type'    => 'page',
+		'post_status'  => 'publish',
+		'post_title'   => 'Utilities',
+		'post_name'    => 'utilities',
+		'post_content' => "<!-- wp:paragraph -->\n<p>Ready reference for everyday tax and compliance work: TDS rates, income-tax slabs, cost inflation index, depreciation rates, ROC and LLP fees, and an IFSC finder.</p>\n<!-- /wp:paragraph -->\n<!-- wp:shortcode -->\n[gg_utilities]\n<!-- /wp:shortcode -->",
+	) );
+	if ( ! $pid || is_wp_error( $pid ) ) {
+		return;
+	}
+	$menu = wp_get_nav_menu_object( 'Utilities Toolbar' );
+	if ( ! $menu ) {
+		return;
+	}
+	$calc_order = 0;
+	foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $it ) {
+		if ( 'Utilities' === $it->title && 0 === (int) $it->menu_item_parent ) {
+			return;
+		}
+		if ( 'Calculators' === $it->title && 0 === (int) $it->menu_item_parent ) {
+			$calc_order = (int) $it->menu_order;
+		}
+	}
+	// Shift later top-level items down by one so Utilities sits right after Calculators.
+	foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $it ) {
+		if ( (int) $it->menu_order > $calc_order ) {
+			wp_update_post( array( 'ID' => $it->ID, 'menu_order' => (int) $it->menu_order + 1 ) );
+		}
+	}
+	wp_update_nav_menu_item( $menu->term_id, 0, array(
+		'menu-item-title'     => 'Utilities',
+		'menu-item-object'    => 'page',
+		'menu-item-object-id' => $pid,
+		'menu-item-type'      => 'post_type',
+		'menu-item-classes'   => 'gg-i-book',
+		'menu-item-status'    => 'publish',
+		'menu-item-position'  => $calc_order + 1,
+	) );
 } );
 
 /* ------------------------------ Due dates ------------------------------ */
