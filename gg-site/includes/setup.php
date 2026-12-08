@@ -251,7 +251,7 @@ function ggs_page_defs() {
 		'business-structures/partnership-firm' => array( 'Partnership Firm', ggs_block_sc( '[gg_structure slug="partnership-firm"]' ), '' ),
 		'business-structures/proprietorship' => array( 'Sole Proprietorship', ggs_block_sc( '[gg_structure slug="proprietorship"]' ), '' ),
 		'business-structures/trust-society' => array( 'Trust / Society', ggs_block_sc( '[gg_structure slug="trust-society"]' ), '' ),
-		'gst-registration-drafter' => array( 'GST Registration Drafter', ggs_block_sc( '[gg_tool name="gst-registration-drafter"]' ), '' ),
+		// 'gst-registration-drafter' page removed — tool moved to private portal (UI-80, Dec 2026).
 		'professional-resources' => array( 'Professional Resources', $p( 'Government portals and professional bodies we use every day.' ) . ggs_block_sc( '[gg_portal_links]' ), '' ),
 	);
 }
@@ -482,9 +482,7 @@ function ggs_build_menus( $ids ) {
 		foreach ( array( 'acts' => 'Act & Rules', 'forms' => 'Forms', 'calculators' => 'Calculators', 'others' => 'Others' ) as $anchor => $label ) {
 			ggs_menu_add( $res_bar, array( 'menu-item-title' => $label, 'menu-item-url' => get_permalink( $ids[ $slug ] ) . '#' . $anchor, 'menu-item-type' => 'custom' ), $head );
 		}
-		if ( 'gst' === $slug && ! empty( $ids['gst-registration-drafter'] ) ) {
-			ggs_menu_add( $res_bar, array( 'menu-item-title' => 'GST Registration Drafter', 'menu-item-object' => 'page', 'menu-item-object-id' => $ids['gst-registration-drafter'], 'menu-item-type' => 'post_type' ), $head );
-		}
+		// GST Registration Drafter menu item removed — tool moved to private portal (UI-80, Dec 2026).
 		if ( 'others' === $slug ) {
 			ggs_menu_add( $res_bar, ggs_lei_item(), $head );
 		}

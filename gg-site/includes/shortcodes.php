@@ -291,7 +291,7 @@ add_shortcode( 'gg_hub', function ( $atts ) {
 /** [gg_tool name="..."]: a self-contained tool from assets/tools, shown full width and sized to its content. */
 add_shortcode( 'gg_tool', function ( $atts ) {
 	$a     = shortcode_atts( array( 'name' => '' ), $atts );
-	$tools = array( 'gst-registration-drafter' => 'GST Registration Drafter' );
+	$tools = array(); // gst-registration-drafter removed — moved to private portal (UI-80, Dec 2026).
 	$name  = sanitize_key( $a['name'] );
 	if ( ! isset( $tools[ $name ] ) || ! file_exists( GGS_DIR . 'assets/tools/' . $name . '.html' ) ) {
 		return '';
