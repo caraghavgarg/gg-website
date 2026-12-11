@@ -204,6 +204,8 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 		<input type="hidden" name="ts" value="<?php echo esc_attr( $ts ); ?>">
 		<input type="hidden" name="hc" value="<?php echo esc_attr( $hc ); ?>">
 		<input type="hidden" name="back" value="<?php echo esc_url( get_permalink() ); ?>">
+		<input type="hidden" name="app" value="<?php echo esc_attr( isset( $_GET['app'] ) ? sanitize_text_field( wp_unslash( $_GET['app'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification ?>">
+		<input type="hidden" name="app_t" value="<?php echo esc_attr( isset( $_GET['t'] ) ? sanitize_text_field( wp_unslash( $_GET['t'] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification ?>">
 		<div class="gg-hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
 		<ol class="rg-steps" role="tablist">
@@ -402,6 +404,12 @@ function ggs_reg_handle() {
 		$go( 'error' );
 	}
 	$data['bad_files'] = $bad;
+	// Link made by staff in the office portal: keep the application number and its token.
+	$app = isset( $_POST['app'] ) ? sanitize_text_field( wp_unslash( $_POST['app'] ) ) : '';
+	if ( preg_match( '/^GGA-\d{6}-[A-Z0-9]{4}$/', $app ) ) {
+		$data['app']   = $app;
+		$data['app_t'] = isset( $_POST['app_t'] ) ? sanitize_text_field( wp_unslash( $_POST['app_t'] ) ) : '';
+	}
 	$data['pending']   = ggs_reg_pending( $def, $data );
 	file_put_contents( $dir . '/details.json', wp_json_encode( $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ); // phpcs:ignore
 	file_put_contents( $dir . '/details.html', ggs_reg_summary_html( $data, true ) ); // phpcs:ignore

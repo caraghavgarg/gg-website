@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       GG Site
  * Description:       Content types, calculators, due-date calendar, Acts & Rules hub, enquiry form and one-click setup for the GG Associates website. Use with the GG Theme.
- * Version:           2.9.0
+ * Version:           2.10.0
  * Author:            Garg Garg & Associates
  * Requires at least: 6.4
  * Requires PHP:      7.4
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'GGS_VER', '2.9.0' );
+define( 'GGS_VER', '2.10.0' );
 define( 'GGS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GGS_URL', plugin_dir_url( __FILE__ ) );
 
@@ -30,6 +30,7 @@ require_once GGS_DIR . 'includes/services-pages.php';
 require_once GGS_DIR . 'includes/backup.php';
 require_once GGS_DIR . 'includes/location.php';
 require_once GGS_DIR . 'includes/registrations.php';
+require_once GGS_DIR . 'includes/registrations-sync.php';
 
 register_activation_hook( __FILE__, function () {
 	ggs_register_content_types();
