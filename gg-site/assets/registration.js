@@ -248,4 +248,7 @@
     window.addEventListener('pageshow', function (e) { if (e.persisted) form.reset(); });
     applyShow();
   });
+  /* A number box must never change by mouse wheel or arrow keys (e.g. 50 becoming 49.98). */
+  document.addEventListener('wheel', function (e) { var t = e.target; if (t && t.type === 'number' && t.closest && t.closest('.rg-form')) { t.blur(); } }, { passive: true });
+  document.addEventListener('keydown', function (e) { var t = e.target; if (t && t.type === 'number' && t.closest && t.closest('.rg-form') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); } });
 })();

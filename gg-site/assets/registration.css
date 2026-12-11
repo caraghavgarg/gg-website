@@ -82,3 +82,5 @@
 .rg-skipnote { color: #f0c27a; font-size: .9rem; margin: 10px 0 0; }
 .rg-err.rg-soft { color: #f0c27a; font-weight: 400; }
 .rg-blank input, .rg-blank select, .rg-blank textarea { border: 2px dashed #e5a33d; }
+
+.rg-form input[type=number]{-moz-appearance:textfield}.rg-form input[type=number]::-webkit-outer-spin-button,.rg-form input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
