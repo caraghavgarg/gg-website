@@ -34,12 +34,24 @@
     form.addEventListener('change', function (e) { if (e.target.matches('select')) applyShow(); });
 
     /* ---- validation of one step ---- */
+    /* Indian mobile: 10 digits starting 6-9. Outside India: + country code, then the number. */
+    function phoneOk(v) {
+      v = String(v).replace(/[\s\-().]/g, '');
+      if (v.charAt(0) === '+') { var d = v.slice(1); if (!/^\d+$/.test(d)) return false; if (d.indexOf('91') === 0) return /^[6-9]\d{9}$/.test(d.slice(2)); return /^[1-9]\d{7,14}$/.test(d); }
+      if (!/^\d+$/.test(v)) return false;
+      return /^[6-9]\d{9}$/.test(v) || /^91[6-9]\d{9}$/.test(v) || /^0[6-9]\d{9}$/.test(v);
+    }
+    var PHONE_MSG = 'Indian mobile: 10 digits. Outside India: + country code, then the number (e.g. +1 2025550123).';
+    var PAN_MSG = 'PAN must be 5 letters, 4 digits and 1 letter, e.g. ABCDE1234F.';
+    form.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.k === 'pan_no') { var a = e.target.selectionStart; e.target.value = e.target.value.toUpperCase(); try { e.target.setSelectionRange(a, a); } catch (x) { } } });
+    function isHard(el) { return el.type !== 'file' && el.tagName !== 'FIELDSET' && el.value && el.value.trim() !== ''; }
     function fieldOk(el) {
       if (off(el)) return true;
       if (el.type === 'file') return !el.required || el.files.length > 0;
       if (el.required && !el.value.trim()) return false;
       if (el.value && el.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
-      if (el.value && el.type === 'tel') return el.value.replace(/\D/g, '').length >= 10;
+      if (el.value && el.type === 'tel') return phoneOk(el.value);
+      if (el.value && el.dataset.k === 'pan_no') return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(el.value.trim().toUpperCase());
       if (el.value && el.pattern) return new RegExp('^(?:' + el.pattern + ')$').test(el.value.trim());
       return true;
     }
@@ -60,14 +72,32 @@
       });
       bad.forEach(function (el) {
         var f = el.closest('.rg-field');
-        f.classList.add(pane.dataset.must ? 'rg-bad' : 'rg-blank');
+        var hard = isHard(el); f.classList.add(pane.dataset.must || hard ? 'rg-bad' : 'rg-blank');
         var msg = document.createElement('small');
-        msg.className = pane.dataset.must ? 'rg-err' : 'rg-err rg-soft';
-        msg.textContent = !pane.dataset.must ? 'Not filled yet – it will go in your pending list.' : el.type === 'file' ? 'Please upload this document.' : el.type === 'email' && el.value ? 'Please check this email address.' : el.type === 'tel' && el.value ? 'Please enter a 10-digit mobile number.' : el.tagName === 'FIELDSET' ? 'Please tick at least one.' : 'Please fill this in.';
+        msg.className = pane.dataset.must || hard ? 'rg-err' : 'rg-err rg-soft';
+        msg.textContent = hard && el.type === 'tel' ? PHONE_MSG : hard && el.dataset.k === 'pan_no' ? PAN_MSG : hard && el.type === 'email' ? 'Please check this email address.' : hard && el.pattern ? 'Please check the format of this entry.' : !pane.dataset.must ? 'Not filled yet – it will go in your pending list.' : el.type === 'file' ? 'Please upload this document.' : el.type === 'email' && el.value ? 'Please check this email address.' : el.type === 'tel' && el.value ? 'Please enter a 10-digit mobile number.' : el.tagName === 'FIELDSET' ? 'Please tick at least one.' : 'Please fill this in.';
         f.appendChild(msg);
       });
+      pane.querySelectorAll('.rg-sharesum').forEach(function (n) { n.remove(); });
+      var shareBad = false;
+      pane.querySelectorAll('.rg-people').forEach(function (box) {
+        var sh = box.querySelectorAll('[data-k="share"]'), sum = 0, blank = 0;
+        sh.forEach(function (x) { if (x.value === '') blank++; else sum += parseFloat(x.value) || 0; });
+        var sumBad = sh.length && ((blank === 0 && sh.length > 1 && Math.abs(sum - 100) > 0.001) || sum > 100.001);
+        if (sumBad) {
+          shareBad = true;
+          var m = document.createElement('p'); m.className = 'rg-err rg-sharesum';
+          m.textContent = 'The shares add up to ' + Math.round(sum * 100) / 100 + '%. They must add up to exactly 100%.';
+          box.after(m); m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+      var hardBad = bad.filter(isHard);
       var old = pane.querySelector('.rg-skipnote'); if (old) old.remove();
       if (!pane.dataset.must) {
+        if (hardBad.length || shareBad) {
+          if (hardBad.length) { var f1 = hardBad[0].closest('.rg-field'); f1.scrollIntoView({ behavior: 'smooth', block: 'center' }); var p1 = f1.closest('.rg-person'); if (p1) p1.classList.add('rg-open'); }
+          return false;
+        }
         if (bad.length) {
           var note = document.createElement('p');
           note.className = 'rg-skipnote';
@@ -77,8 +107,9 @@
         markTab(pane, bad.length);
         return true;
       }
-      if (bad.length) {
-        var first = bad[0].closest('.rg-field');
+      if (bad.length || shareBad) {
+        var first = bad.length ? bad[0].closest('.rg-field') : null;
+        if (!first) return false;
         first.scrollIntoView({ behavior: 'smooth', block: 'center' });
         var p = first.closest('.rg-person');
         if (p) p.classList.add('rg-open');
@@ -236,6 +267,9 @@
       form.querySelectorAll('input[type=file]').forEach(function (i) { if (i.files[0]) total += i.files[0].size; });
       var mustPane = form.querySelector('.rg-pane[data-must]');
       if (mustPane && !check(mustPane)) { e.preventDefault(); show(panes.indexOf(mustPane)); setTimeout(function () { check(mustPane); }, 50); alert('Please fill in your name, mobile and email so that we can reach you.'); return; }
+      var badPane = null;
+      panes.forEach(function (pn) { if (!badPane && !pn.dataset.pending && !pn.dataset.must && !check(pn)) badPane = pn; });
+      if (badPane) { e.preventDefault(); show(panes.indexOf(badPane)); setTimeout(function () { check(badPane); }, 60); alert('Some entries are not in the right format (PAN, mobile number or profit / share percentages). Please correct the marked fields.'); return; }
       var human = form.querySelector('[name=human]'), consent = form.querySelector('[name=consent]');
       if (!human.value.trim()) { e.preventDefault(); alert('Please answer the check question.'); human.focus(); return; }
       if (!consent.checked) { e.preventDefault(); alert('Please tick the confirmation box.'); return; }

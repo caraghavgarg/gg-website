@@ -174,6 +174,7 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 		'human' => 'The answer to the check question was not right. Please fill the form again.',
 		'limit' => 'Too many submissions from this connection. Please call or email us.',
 		'error' => 'Something was missing or a file was not accepted. Please check the form and try again.',
+		'format' => 'Some entries were not in the right format (PAN, mobile number or profit / share percentages). Please correct them and submit again.',
 		'size'  => 'The files were too large to upload together. Please use smaller scans or photos and try again.',
 	);
 	$msg = isset( $errs[ $status ] ) ? '<div class="gg-alert gg-alert--err" role="alert">' . esc_html( $errs[ $status ] ) . '</div>' : '';
@@ -186,7 +187,7 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 	$tabs   = $def['tabs'];
 	$tabs[] = array( 'k' => 'contact', 'l' => 'Your contact', 'must' => 1, 'note' => 'We need these to reach you. Everything else can be sent later.', 'f' => array(
 		array( 'k' => 'c_name', 'l' => 'Your name', 't' => 'text', 'req' => 1 ),
-		array( 'k' => 'c_mobile', 'l' => 'Mobile / WhatsApp', 't' => 'tel', 'req' => 1 ),
+		array( 'k' => 'c_mobile', 'l' => 'Mobile / WhatsApp', 't' => 'tel', 'req' => 1, 'h' => 'Indian number: 10 digits. Outside India: + country code, then the number.' ),
 		array( 'k' => 'c_email', 'l' => 'Email (confirmation comes here)', 't' => 'email', 'req' => 1 ),
 		array( 'k' => 'c_city', 'l' => 'City', 't' => 'text' ),
 		array( 'k' => 'c_notes', 'l' => 'Anything else we should know', 't' => 'textarea' ),
@@ -269,6 +270,56 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 function ggs_reg_ref( $type ) {
 	$codes = array( 'company' => 'CO', 'llp' => 'LLP', 'partnership' => 'PF', 'proprietorship' => 'PR', 'trust' => 'TR', 'society' => 'SO' );
 	return 'GG-' . $codes[ $type ] . '-' . wp_date( 'ymd' ) . '-' . strtoupper( wp_generate_password( 4, false, false ) );
+}
+
+/** Indian mobile: 10 digits starting 6-9. Outside India: +country code then number. */
+function ggs_reg_phone_ok( $v ) {
+	$v = preg_replace( '/[\s\-().]/', '', (string) $v );
+	if ( '' !== $v && '+' === $v[0] ) {
+		$d = substr( $v, 1 );
+		if ( ! ctype_digit( $d ) ) {
+			return false;
+		}
+		return 0 === strpos( $d, '91' ) ? (bool) preg_match( '/^[6-9]\d{9}$/', substr( $d, 2 ) ) : (bool) preg_match( '/^[1-9]\d{7,14}$/', $d );
+	}
+	return (bool) preg_match( '/^(?:[6-9]\d{9}|91[6-9]\d{9}|0[6-9]\d{9})$/', $v );
+}
+
+function ggs_reg_pan_ok( $v ) {
+	return (bool) preg_match( '/^[A-Z]{5}[0-9]{4}[A-Z]$/', strtoupper( trim( (string) $v ) ) );
+}
+
+/** Format checks on what was typed (blank values are allowed; they go to the pending list). */
+function ggs_reg_formats_ok( $data ) {
+	$e = $data['entity'];
+	foreach ( array( 'entity_mobile', 'c_mobile' ) as $k ) {
+		if ( ! empty( $e[ $k ] ) && ! ggs_reg_phone_ok( $e[ $k ] ) ) {
+			return false;
+		}
+	}
+	$sum   = 0;
+	$blank = 0;
+	$has   = false;
+	foreach ( $data['people'] as $p ) {
+		if ( ! empty( $p['mobile'] ) && ! ggs_reg_phone_ok( $p['mobile'] ) ) {
+			return false;
+		}
+		if ( ! empty( $p['pan_no'] ) && ! ggs_reg_pan_ok( $p['pan_no'] ) ) {
+			return false;
+		}
+		if ( array_key_exists( 'share', $p ) ) {
+			$has = true;
+			if ( '' === (string) $p['share'] ) {
+				++$blank;
+			} else {
+				$sum += (float) $p['share'];
+			}
+		}
+	}
+	if ( $has && ( $sum > 100.001 || ( 0 === $blank && count( $data['people'] ) > 1 && abs( $sum - 100 ) > 0.001 ) ) ) {
+		return false;
+	}
+	return true;
 }
 
 function ggs_reg_clean( $v ) {
@@ -370,6 +421,9 @@ function ggs_reg_handle() {
 						}
 					} else {
 						$p[ $f['k'] ] = ggs_reg_clean( $row[ $f['k'] ] ?? '' );
+						if ( 'pan_no' === $f['k'] ) {
+							$p['pan_no'] = strtoupper( trim( $p['pan_no'] ) );
+						}
 					}
 				}
 				if ( '' === ( $p['name'] ?? '' ) ) {
@@ -402,6 +456,10 @@ function ggs_reg_handle() {
 	if ( '' === $data['entity']['c_name'] || ! is_email( $email ) || '' === $data['entity']['c_mobile'] ) {
 		ggs_reg_rmdir( $dir );
 		$go( 'error' );
+	}
+	if ( ! ggs_reg_formats_ok( $data ) ) {
+		ggs_reg_rmdir( $dir );
+		$go( 'format' );
 	}
 	$data['bad_files'] = $bad;
 	// Link made by staff in the office portal: keep the application number and its token.

@@ -38,7 +38,7 @@ function ggs_reg_person_basic( $role_label, $roles ) {
 		array( 'k' => 'father', 'l' => "Father's name (husband's name for a married woman, if preferred)", 't' => 'text', 'req' => 1 ),
 		array( 'k' => 'dob', 'l' => 'Date of birth', 't' => 'date', 'req' => 1 ),
 		array( 'k' => 'email', 'l' => 'Email (OTP will come here)', 't' => 'email', 'req' => 1 ),
-		array( 'k' => 'mobile', 'l' => 'Mobile (OTP will come here)', 't' => 'tel', 'req' => 1 ),
+		array( 'k' => 'mobile', 'l' => 'Mobile (OTP will come here)', 't' => 'tel', 'req' => 1, 'h' => 'Indian number: 10 digits. Outside India: + country code, then the number (e.g. +1 2025550123).' ),
 		array( 'k' => 'pan_no', 'l' => 'PAN number', 't' => 'text', 'req' => 1, 'max' => 10, 'pattern' => '[A-Za-z]{5}[0-9]{4}[A-Za-z]', 'h' => '10 characters, for example ABCDE1234F.' ),
 		array( 'k' => 'address', 'l' => 'Residential address', 't' => 'textarea', 'req' => 1 ),
 	);
@@ -91,7 +91,7 @@ function ggs_reg_forms() {
 			$f[] = array( 'k' => 'paidup', 'l' => 'Paid-up share capital to be subscribed (₹)', 't' => 'number', 'req' => 1, 'h' => 'The money the shareholders will actually put in at the start. It cannot be more than the authorised capital.' );
 		}
 		$f[] = array( 'k' => 'entity_email', 'l' => 'A separate email ID for the ' . $what . ' (OTP will come here)', 't' => 'email', 'req' => 1 );
-		$f[] = array( 'k' => 'entity_mobile', 'l' => 'A separate mobile number for the ' . $what . ' (OTP will come here)', 't' => 'tel', 'req' => 1 );
+		$f[] = array( 'k' => 'entity_mobile', 'l' => 'A separate mobile number for the ' . $what . ' (OTP will come here)', 't' => 'tel', 'req' => 1, 'h' => 'Indian number: 10 digits. Outside India: + country code, then the number (e.g. +1 2025550123).' );
 		return $f;
 	};
 	$simple_person = function ( $roles, $extra = array() ) {
