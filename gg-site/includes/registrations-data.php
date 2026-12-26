@@ -98,6 +98,8 @@ function ggs_reg_forms() {
 		return array_merge( ggs_reg_person_basic( 'Role', $roles ), $extra, ggs_reg_kyc() );
 	};
 
+	$not_prop = array( 'Partnership firm', 'LLP', 'Private limited company', 'One Person Company', 'Public limited company', 'HUF', 'Trust', 'Society / AOP', 'Other' );
+
 	return array(
 		'company' => array(
 			'title' => 'Company Registration', 'short' => 'Company', 'info' => 'business-structures/company',
@@ -191,6 +193,45 @@ function ggs_reg_forms() {
 					array( 'k' => 'occupation', 'l' => 'Occupation', 't' => 'text', 'req' => 1 ),
 				) ) ), 'note' => 'A society needs at least 7 founding members. Office-bearers form the governing body.' ),
 				array( 'k' => 'office', 'l' => 'Registered office', 'f' => ggs_reg_office_fields( 'society' ) ),
+			),
+		),
+		'gst' => array(
+			'title' => 'GST Registration', 'short' => 'GST', 'info' => '',
+			'intro' => 'New GST registration for a shop, office, factory or online business. Fill in the business and owner details and upload the documents. Our office files the application.',
+			'tabs' => array(
+				array( 'k' => 'entity', 'l' => 'Business details', 'f' => array(
+					array( 'k' => 'constitution', 'l' => 'Type of business', 't' => 'select', 'req' => 1, 'o' => array( 'Proprietorship', 'Partnership firm', 'LLP', 'Private limited company', 'One Person Company', 'Public limited company', 'HUF', 'Trust', 'Society / AOP', 'Other' ) ),
+					array( 'k' => 'app_name', 'l' => 'Legal name (exactly as on the PAN card)', 't' => 'text', 'req' => 1, 'h' => 'For a proprietorship, write the owner\'s own name as on PAN.' ),
+					array( 'k' => 'trade_name', 'l' => 'Trade name (name on the shop board)', 't' => 'text', 'req' => 1, 'h' => 'If there is no separate name, write the legal name again.' ),
+					array( 'k' => 'pan_no', 'l' => 'PAN of the business', 't' => 'text', 'req' => 1, 'max' => 10, 'pattern' => '[A-Za-z]{5}[0-9]{4}[A-Za-z]', 'h' => 'For a proprietorship, the owner\'s own PAN.' ),
+					array( 'k' => 'f_biz_pan', 'l' => 'PAN card of the firm / company / other entity', 't' => 'file', 'req' => 1, 'show' => array( 'constitution' => $not_prop ) ),
+					array( 'k' => 'f_constitution', 'l' => 'Partnership deed / incorporation certificate / trust deed / registration certificate', 't' => 'file', 'req' => 1, 'show' => array( 'constitution' => $not_prop ) ),
+					array( 'k' => 'activity', 'l' => 'What will you sell, or which service will you give?', 't' => 'textarea', 'req' => 1, 'h' => 'List the main goods or services, up to five. We find the HSN / SAC codes.' ),
+					array( 'k' => 'nature', 'l' => 'Kind of work', 't' => 'checkboxes', 'req' => 1, 'o' => array( 'Retail', 'Wholesale', 'Factory / manufacturing', 'Services', 'Office / sales office', 'Warehouse / godown', 'Works contract', 'Import', 'Export', 'Online selling (Amazon, Flipkart etc.)' ) ),
+					array( 'k' => 'start', 'l' => 'Date of starting the business', 't' => 'date', 'req' => 1 ),
+					array( 'k' => 'reason', 'l' => 'Why do you need GST?', 't' => 'select', 'req' => 1, 'o' => array( 'Sales are above the limit', 'Sales to other States', 'Selling online', 'Own wish (voluntary)', 'Took over a running business', 'Not sure, please advise' ) ),
+					array( 'k' => 'turnover', 'l' => 'Expected yearly sales (₹)', 't' => 'number' ),
+					array( 'k' => 'composition', 'l' => 'Composition scheme (small fixed tax, no tax shown on bills)?', 't' => 'select', 'req' => 1, 'o' => array( 'No', 'Yes', 'Please advise' ) ),
+					array( 'k' => 'old_gstin', 'l' => 'Other GST numbers on the same PAN, if any', 't' => 'text' ),
+				) ),
+				array( 'k' => 'people', 'l' => 'Owners & signatory', 'group' => array( 'one' => 'Person', 'min' => 1, 'max' => 10, 'f' => $simple_person( array( 'Proprietor', 'Partner', 'Designated partner', 'Director', 'Karta', 'Trustee', 'President / Secretary', 'Authorised signatory' ), array(
+					array( 'k' => 'gender', 'l' => 'Gender', 't' => 'select', 'req' => 1, 'o' => array( 'Male', 'Female', 'Other' ) ),
+					array( 'k' => 'signs', 'l' => 'Will this person sign the GST application?', 't' => 'select', 'req' => 1, 'o' => array( 'Yes', 'No' ), 'h' => 'The GST OTPs come to this person\'s mobile and email.' ),
+					array( 'k' => 'din', 'l' => 'DIN (only for directors and designated partners)', 't' => 'text', 'max' => 8 ),
+				) ) ), 'note' => 'Proprietorship: only the owner. Firm: every partner. Company or LLP: every director or designated partner. The mobile number linked with Aadhaar is needed at the time of filing.' ),
+				array( 'k' => 'office', 'l' => 'Place of business', 'f' => array_merge( ggs_reg_office_fields( 'business' ), array(
+					array( 'k' => 'office_city', 'l' => 'City / town / village', 't' => 'text', 'req' => 1 ),
+					array( 'k' => 'office_district', 'l' => 'District', 't' => 'text', 'req' => 1 ),
+					array( 'k' => 'office_state', 'l' => 'State', 't' => 'text', 'req' => 1 ),
+					array( 'k' => 'f_shop', 'l' => 'Photo of the shop / office with the name board', 't' => 'file' ),
+					array( 'k' => 'more_places', 'l' => 'Other places (godown, branch): full addresses', 't' => 'textarea' ),
+				) ) ),
+				array( 'k' => 'bank', 'l' => 'Bank account', 'note' => 'You can leave this blank now and send it after the GST number comes.', 'f' => array(
+					array( 'k' => 'bank_ac', 'l' => 'Account number', 't' => 'text', 'max' => 20 ),
+					array( 'k' => 'bank_ifsc', 'l' => 'IFSC', 't' => 'text', 'max' => 11 ),
+					array( 'k' => 'bank_type', 'l' => 'Type of account', 't' => 'select', 'o' => array( 'Current', 'Savings', 'Cash credit', 'Overdraft' ) ),
+					array( 'k' => 'f_cheque', 'l' => 'Cancelled cheque or first page of the passbook', 't' => 'file' ),
+				) ),
 			),
 		),
 	);

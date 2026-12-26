@@ -1,6 +1,6 @@
 <?php
 /**
- * Registration intake: [gg_registration type="company|llp|partnership|proprietorship|trust|society"]
+ * Registration intake: [gg_registration type="company|llp|partnership|proprietorship|trust|society|gst"]
  * Clients fill grouped tabs and upload documents. Each submission is saved privately
  * (wp-content/uploads/gg-registrations/<ref>/, closed to the web), listed under
  * Registrations in the dashboard, and the office gets an email with a link that
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once GGS_DIR . 'includes/registrations-data.php';
 require_once GGS_DIR . 'includes/registrations-docs.php';
 
-const GGS_REG_TYPES = array( 'company', 'llp', 'partnership', 'proprietorship', 'trust', 'society' );
+const GGS_REG_TYPES = array( 'company', 'llp', 'partnership', 'proprietorship', 'trust', 'society', 'gst' );
 const GGS_REG_EXT   = array( 'pdf', 'jpg', 'jpeg', 'png' );
 
 /* ---------------------------------------------------------------- storage */
@@ -268,7 +268,7 @@ add_shortcode( 'gg_registration', function ( $atts ) {
 /* ---------------------------------------------------------------- receive */
 
 function ggs_reg_ref( $type ) {
-	$codes = array( 'company' => 'CO', 'llp' => 'LLP', 'partnership' => 'PF', 'proprietorship' => 'PR', 'trust' => 'TR', 'society' => 'SO' );
+	$codes = array( 'company' => 'CO', 'llp' => 'LLP', 'partnership' => 'PF', 'proprietorship' => 'PR', 'trust' => 'TR', 'society' => 'SO', 'gst' => 'GST' );
 	return 'GG-' . $codes[ $type ] . '-' . wp_date( 'ymd' ) . '-' . strtoupper( wp_generate_password( 4, false, false ) );
 }
 
@@ -296,6 +296,9 @@ function ggs_reg_formats_ok( $data ) {
 		if ( ! empty( $e[ $k ] ) && ! ggs_reg_phone_ok( $e[ $k ] ) ) {
 			return false;
 		}
+	}
+	if ( ! empty( $e['pan_no'] ) && ! ggs_reg_pan_ok( $e['pan_no'] ) ) {
+		return false;
 	}
 	$sum   = 0;
 	$blank = 0;
@@ -445,6 +448,9 @@ function ggs_reg_handle() {
 					}
 				} else {
 					$data['entity'][ $f['k'] ] = ggs_reg_clean( $e_in[ $f['k'] ] ?? '' );
+					if ( in_array( $f['k'], array( 'pan_no', 'bank_ifsc', 'old_gstin' ), true ) ) {
+						$data['entity'][ $f['k'] ] = strtoupper( trim( $data['entity'][ $f['k'] ] ) );
+					}
 				}
 			}
 		}
@@ -690,7 +696,7 @@ add_action( 'before_delete_post', function ( $id ) {
 
 /* ---------------------------------------------------------------- pages & menu */
 
-const GGS_REG_SLUGS = array( 'company' => 'company', 'llp' => 'llp', 'partnership' => 'partnership-deed', 'proprietorship' => 'proprietorship', 'trust' => 'trust', 'society' => 'society' );
+const GGS_REG_SLUGS = array( 'company' => 'company', 'llp' => 'llp', 'partnership' => 'partnership-deed', 'proprietorship' => 'proprietorship', 'trust' => 'trust', 'society' => 'society', 'gst' => 'gst-registration' );
 
 add_shortcode( 'gg_registration_hub', function () {
 	wp_enqueue_style( 'ggs-reg', GGS_URL . 'assets/registration.css', array(), GGS_VER );
@@ -729,7 +735,7 @@ function ggs_reg_install_pages() {
 	return $ids;
 }
 
-/** Adds "Registration" with its six pages to a menu, just before Contact. */
+/** Adds "Registration" with its pages to a menu, just before Contact. */
 function ggs_reg_add_menu( $menu_id ) {
 	foreach ( (array) wp_get_nav_menu_items( $menu_id ) as $it ) {
 		if ( 'Registration' === $it->title && 0 === (int) $it->menu_item_parent ) {
@@ -767,6 +773,34 @@ add_action( 'admin_init', function () {
 		ggs_reg_install_pages();
 	}
 } );
+
+/** GST form (2.11.0): make its page on sites where the six earlier pages exist, and add it to the menu. */
+add_action( 'init', function () {
+	if ( (int) get_option( 'ggs_reg_ver' ) !== 1 || ! get_page_by_path( 'registration' ) ) {
+		return;
+	}
+	if ( ! add_option( 'ggs_reg_gst', 1 ) ) {
+		return; // Another request is doing it at this moment.
+	}
+	update_option( 'ggs_reg_ver', 2 );
+	$ids  = ggs_reg_install_pages();
+	$menu = wp_get_nav_menu_object( 'Main Menu' );
+	if ( ! $menu || empty( $ids['gst'] ) || ! function_exists( 'ggs_menu_add' ) ) {
+		return;
+	}
+	$head = 0;
+	foreach ( (array) wp_get_nav_menu_items( $menu->term_id ) as $it ) {
+		if ( (int) $it->object_id === (int) $ids['gst'] ) {
+			return;
+		}
+		if ( 'Registration' === $it->title && 0 === (int) $it->menu_item_parent ) {
+			$head = (int) $it->ID;
+		}
+	}
+	if ( $head ) {
+		ggs_menu_add( $menu->term_id, array( 'menu-item-title' => 'GST', 'menu-item-object' => 'page', 'menu-item-object-id' => $ids['gst'], 'menu-item-type' => 'post_type' ), $head );
+	}
+}, 20 );
 
 /* ---------------------------------------------------------------- pending list */
 
