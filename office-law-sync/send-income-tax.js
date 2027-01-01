@@ -89,7 +89,29 @@ async function readAll(filter, kind, used) {
   return out;
 }
 
-async function send(key, asked) {
+/* notifications and circulars: everything the first time, later only the last three years */
+async function readDocs(all) {
+  const years = (await json(ITD + '/o/c/yearassetcategories/?pageSize=-1&sort=year:desc')).items || [];
+  const from = all ? 0 : new Date().getFullYear() - 2, out = new Map();
+  for (const [structure, type] of [[36057, 'notification'], [36050, 'circular']]) {
+    for (const y of years.filter(y => parseInt(y.year, 10) >= from)) {
+      for (let page = 1; page <= 60; page++) {
+        const j = await list(`contentStructureId eq ${structure} and ${cat(y.assetCategoryID)}`, 200, page, 'id,title,contentFields');
+        if (!Array.isArray(j.items)) throw new Error('the Income Tax site sent an unexpected answer');
+        for (const i of j.items) {
+          const f = (i.contentFields || []).find(x => x.name === 'reportFile'), doc = (f && f.contentFieldValue && f.contentFieldValue.document) || {};
+          const title = String(i.title || '').replace(/\s+/g, ' ').trim(), at = title.indexOf(' : ');
+          out.set('d' + i.id, { key: 'd' + i.id, type, num: at > 0 ? title.slice(0, at) : title, name: at > 0 ? title.slice(at + 3) : String(val(i, 'summary')).slice(0, 400), date: String(val(i, 'circularNotificationDate')).slice(0, 10), url: doc.contentUrl || '' });
+        }
+        if (page * 200 >= j.totalCount) break;
+      }
+      process.stdout.write(`  ${type}s ${y.year}, ${out.size} found\r`);
+    }
+  }
+  return [...out.values()];
+}
+
+async function send(key, asked, state) {
   const run = Math.floor(Date.now() / 1000), errors = [];
   for (const b of BOOKS) {
     try {
@@ -112,6 +134,17 @@ async function send(key, asked) {
       say(b.name + ': done');
     } catch (e) { errors.push(b.name + ': ' + why(e)); say(b.name + ' FAILED: ' + why(e)); }
   }
+  try {
+    say('Income-tax notifications and circulars: reading' + (state.docs ? '' : ' (first time: all years)'));
+    const docs = await readDocs(!state.docs), book = 'income-tax-updates';
+    say(docs.length + ' found. Sending to the website');
+    for (let i = 0; i < docs.length; i += 200) {
+      await site(key, { do: 'docs', book, run, items: docs.slice(i, i + 200) });
+      process.stdout.write(`  ${Math.min(i + 200, docs.length)} of ${docs.length}\r`);
+    }
+    await site(key, { do: 'docs-finish', book, run });
+    if (docs.length) state.docs = 1;
+  } catch (e) { errors.push('Income-tax notifications: ' + why(e)); say('Notifications FAILED: ' + why(e)); }
   await site(key, { do: 'done', run, asked, errors });
   return errors.length;
 }
@@ -137,7 +170,7 @@ function india() {
   try {
     state.tries = state.tried === now.day ? (state.tries || 0) + 1 : 1; state.tried = now.day; state.asked = asked;
     fs.writeFileSync(here('state.json'), JSON.stringify(state));
-    const failed = await send(key, asked);
+    const failed = await send(key, asked, state);
     if (!failed && now.min >= 14 * 60 + 50) state.day = now.day;
     fs.writeFileSync(here('state.json'), JSON.stringify(state));
     say(failed ? 'Finished with ' + failed + ' problem(s).' : 'Finished. All sent.');

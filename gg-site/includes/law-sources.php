@@ -20,6 +20,8 @@ function ggs_law_fixed_books() {
 	};
 	return array(
 		'income-tax-act-2025' => array( 'src' => 'itd', 'head' => 'income-tax', 'name' => 'Income-tax Act, 2025', 'cat' => 8325573, 'rules' => 16666527, 'about' => 'The law of direct tax from tax year 2026-27, with the Income-tax Rules, 2026. It replaces the 1961 Act for income from 1 April 2026.' ),
+		'gst-updates'         => array( 'src' => 'cbicdocs', 'head' => 'gst', 'name' => 'GST notifications and circulars', 'about' => 'Notifications, circulars, instructions and orders listed by CBIC, newest first.' ),
+		'income-tax-updates'  => array( 'src' => 'itddocs', 'head' => 'income-tax', 'name' => 'Income-tax notifications and circulars', 'about' => 'Notifications and circulars of the Income Tax Department, newest first. The document opens on the Department\'s site.' ),
 		'income-tax-act-1961' => array( 'src' => 'itd', 'head' => 'income-tax', 'name' => 'Income-tax Act, 1961', 'cat' => 4209131, 'rules' => 6388690, 'about' => 'The earlier law, with the Income-tax Rules, 1962. It still governs FY 2025-26 and earlier years, including their assessments and appeals.' ),
 		'black-money-act'     => $ic( 'income-tax', 'Black Money and Imposition of Tax Act, 2015', 'AC_CEN_2_2_00045_201522_1517807328155', 'Deals with undisclosed foreign income and assets of residents.' ),
 		'benami-act'          => $ic( 'income-tax', 'Prohibition of Benami Property Transactions Act, 1988', 'AC_CEN_2_2_00032_198845_1517807326369', 'Property held in one name but paid for by another.' ),

@@ -65,7 +65,8 @@ function ggs_law_pc_receive( $req ) {
 	$fixed = ggs_law_fixed_books();
 	$id    = isset( $o['book'] ) ? sanitize_key( $o['book'] ) : '';
 	// Only the Income-tax books may be written this way.
-	if ( 'done' !== $o['do'] && ( empty( $fixed[ $id ] ) || 'itd' !== $fixed[ $id ]['src'] ) ) {
+	$want = in_array( $o['do'], array( 'docs', 'docs-finish' ), true ) ? 'itddocs' : 'itd';
+	if ( 'done' !== $o['do'] && ( empty( $fixed[ $id ] ) || $want !== $fixed[ $id ]['src'] ) ) {
 		return ggs_law_pc_error( 'Unknown Act.' );
 	}
 	$run = isset( $o['run'] ) ? (int) $o['run'] : 0;
@@ -87,6 +88,18 @@ function ggs_law_pc_receive( $req ) {
 				'ord'     => (int) $i['ord'],
 			), ggs_law_clean( isset( $i['html'] ) ? $i['html'] : '' ), $job );
 		}
+	} elseif ( 'docs' === $o['do'] ) {
+		foreach ( array_slice( (array) $o['items'], 0, 200 ) as $i ) {
+			$key = isset( $i['key'] ) ? (string) $i['key'] : '';
+			if ( ! preg_match( '/^d[0-9]{1,18}$/', $key ) ) {
+				continue;
+			}
+			$url = isset( $i['url'] ) && preg_match( '#^/[A-Za-z0-9][^\\\\\s<>"]*$#', $i['url'] ) ? $i['url'] : '';
+			ggs_law_doc( $id, $key, 'circular' === $i['type'] ? 'circular' : 'notification', sanitize_text_field( $i['num'] ), sanitize_text_field( $i['name'] ), sanitize_text_field( $i['date'] ), $url, $job );
+		}
+	} elseif ( 'docs-finish' === $o['do'] ) {
+		ggs_law_finish( $id, $job );
+		do_action( 'litespeed_purge_all' );
 	} elseif ( 'finish' === $o['do'] ) {
 		$job['seen'][ $id ] = array( 'sec' => (int) $o['sec'], 'rule' => (int) $o['rule'] );
 		ggs_law_finish( $id, $job );

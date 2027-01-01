@@ -49,7 +49,8 @@ function ggs_law_covers( $head, $need ) {
 		list( $id, $kind ) = array_pad( explode( ':', $n ), 2, '' );
 		$have              = false;
 		foreach ( '*' === $id ? $ready : array_intersect_key( $ready, array( $id => 1 ) ) as $b ) {
-			$have = $have || ! $kind || ! empty( $b['count'][ $kind ] );
+			// A list of notifications does not stand in for an Act.
+			$have = $have || ( $kind ? ! empty( $b['count'][ $kind ] ) : ! empty( $b['count']['sec'] ) || ! empty( $b['count']['rule'] ) );
 		}
 		if ( ! $have ) {
 			return false;
@@ -79,6 +80,9 @@ function ggs_law_cards( $head ) {
 		}
 		if ( ! empty( $b['updated'] ) ) {
 			$bits[] = 'updated ' . $b['updated'];
+		}
+		if ( ! empty( $b['count']['doc'] ) ) {
+			array_unshift( $bits, number_format_i18n( $b['count']['doc'] ) . ' documents' );
 		}
 		$path  = wp_parse_url( ggs_law_url( $id ), PHP_URL_PATH );
 		$base  = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
@@ -136,6 +140,31 @@ function ggs_law_search( $q, $book ) {
 	return $wpdb->get_results( $wpdb->prepare( "SELECT book, kind, ikey, num, name FROM $t WHERE " . implode( ' AND ', $where ) . ' ORDER BY (num = %s) DESC, (name LIKE %s) DESC, book, ord LIMIT 60', $args ), ARRAY_A ); // phpcs:ignore
 }
 
+/** Notifications and circulars, newest first, 100 to a page; of one list or of all. */
+function ggs_law_docs_html( $book, $q ) {
+	global $wpdb;
+	$t     = ggs_law_table();
+	$books = ggs_law_books();
+	$where = array( "kind = 'doc'", $book ? $wpdb->prepare( 'book = %s', $book ) : "book IN ('gst-updates','income-tax-updates')" );
+	foreach ( array_slice( preg_split( '/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY ), 0, 6 ) as $w ) {
+		$like    = '%' . $wpdb->esc_like( $w ) . '%';
+		$where[] = $wpdb->prepare( '(name LIKE %s OR chapter LIKE %s)', $like, $like );
+	}
+	$page = isset( $_GET['pg'] ) ? max( 1, min( 500, (int) $_GET['pg'] ) ) : 1; // phpcs:ignore
+	$rows = $wpdb->get_results( "SELECT book, ikey, num, name, chapter, ref FROM $t WHERE " . implode( ' AND ', $where ) . ' ORDER BY ord, id DESC LIMIT 101 OFFSET ' . ( 100 * ( $page - 1 ) ), ARRAY_A ); // phpcs:ignore
+	$o    = ggs_law_tools( $book ?: 'updates' ) . '<ul>';
+	foreach ( array_slice( $rows, 0, 100 ) as $r ) {
+		$label = $r['chapter'] . ': ' . $r['name'];
+		$o    .= '<li>' . ( '' !== $r['ref'] ? '<a href="' . esc_url( ggs_law_url( $r['book'], $r['ikey'] ) ) . '">' . esc_html( $label ) . '</a>' : esc_html( $label ) );
+		$o    .= ' <small>' . esc_html( $r['num'] ? mysql2date( 'd-m-Y', $r['num'] ) : '' ) . ( $book || empty( $books[ $r['book'] ] ) ? '' : ' · ' . esc_html( 'gst-updates' === $r['book'] ? 'GST' : 'Income tax' ) ) . '</small></li>';
+	}
+	$o   .= '</ul>' . ( $rows ? '' : '<p>Nothing found.</p>' );
+	$base = ggs_law_url( $book ?: 'updates' );
+	$base = $q ? add_query_arg( 'q', rawurlencode( $q ), $base ) : $base;
+	$o   .= '<nav class="gg-chips">' . ( $page > 1 ? '<a href="' . esc_url( add_query_arg( 'pg', $page - 1, $base ) ) . '">← Newer</a>' : '' ) . ( count( $rows ) > 100 ? '<a href="' . esc_url( add_query_arg( 'pg', $page + 1, $base ) ) . '">Older →</a>' : '' ) . '</nav>';
+	return $o;
+}
+
 /** Returns array( title, subtitle, breadcrumbs, body ) or null when there is no such page. */
 function ggs_law_page( $bid, $item ) {
 	global $wpdb;
@@ -153,8 +182,11 @@ function ggs_law_page( $bid, $item ) {
 		}
 		return $o . '</ul>' . ( $rows ? '' : '<p>Nothing found.</p>' );
 	};
+	if ( 'updates' === $bid ) {
+		return array( 'Latest notifications and circulars', '', $crumb, ggs_law_docs_html( '', $q ) );
+	}
 	if ( '1' === $bid ) {
-		$body = ggs_law_tools();
+		$body = ggs_law_tools() . '<p><a class="gg-btn gg-btn--gold" href="' . esc_url( ggs_law_url( 'updates' ) ) . '">Latest notifications and circulars</a></p>' . ggs_law_app_button();
 		if ( $q ) {
 			$body .= $hits( ggs_law_search( $q, '' ) );
 		}
@@ -173,7 +205,7 @@ function ggs_law_page( $bid, $item ) {
 	if ( isset( $heads[ $b['head'] ] ) ) {
 		$crumb[ $heads[ $b['head'] ]['title'] ] = home_url( '/' . $b['head'] . '/' );
 	}
-	$source = array( 'cbic' => 'CBIC', 'itd' => 'the Income Tax Department', 'ic' => 'India Code' )[ $b['src'] ];
+	$source = array( 'cbic' => 'CBIC', 'cbicdocs' => 'CBIC', 'itd' => 'the Income Tax Department', 'itddocs' => 'the Income Tax Department', 'ic' => 'India Code' )[ $b['src'] ];
 	$note   = '<p class="gg-note">Copied from ' . $source . ( empty( $b['updated'] ) ? '' : ' on ' . esc_html( $b['updated'] ) ) . '. For reference only: rely on the Official Gazette for any legal purpose. Notes and arrangement © Garg Garg &amp; Associates.</p>';
 
 	if ( $item ) {
@@ -201,6 +233,9 @@ function ggs_law_page( $bid, $item ) {
 		return array( ggs_law_label( $row ), $b['name'], $crumb, $body . '<nav class="gg-chips">' . $nav . '</nav>' . $note );
 	}
 
+	if ( false !== strpos( $b['src'], 'docs' ) ) {
+		return array( $b['name'], '', $crumb, '<p class="gg-lead">' . esc_html( $b['about'] ) . '</p>' . ggs_law_docs_html( $bid, $q ) . $note );
+	}
 	$body = ggs_law_tools( $bid ) . '<p class="gg-lead">' . esc_html( $b['about'] ) . '</p>';
 	if ( $q ) {
 		$body .= $hits( ggs_law_search( $q, $bid ) );
@@ -248,6 +283,15 @@ function ggs_law_pdf( $row ) {
 	return $body;
 }
 
+function ggs_law_cbic_pdf( $row ) {
+	$j   = json_decode( ggs_law_cbic( '/content/pdf/' . implode( '/', array_map( 'rawurlencode', explode( '/', $row['ref'] ) ) ) ), true );
+	$pdf = isset( $j['data'] ) ? (string) base64_decode( $j['data'] ) : '';
+	if ( 0 !== strpos( $pdf, '%PDF-' ) ) {
+		throw new RuntimeException( 'no PDF' );
+	}
+	return $pdf;
+}
+
 add_action( 'template_redirect', function () {
 	$bid = (string) get_query_var( 'ggs_law' );
 	if ( '' === $bid ) {
@@ -257,9 +301,15 @@ add_action( 'template_redirect', function () {
 	$item = sanitize_key( (string) get_query_var( 'ggs_item' ) );
 	if ( $item ) {
 		$row = ggs_law_row( $bid, $item );
+		$src = isset( ggs_law_books()[ $bid ]['src'] ) ? ggs_law_books()[ $bid ]['src'] : '';
+		// The hosting server cannot fetch from the Income Tax site, so its documents open there.
+		if ( $row && 'itddocs' === $src && '' !== $row['ref'] ) {
+			wp_redirect( ggs_law_base( 'itd' ) . $row['ref'] ); // phpcs:ignore WordPress.Security.SafeRedirect
+			exit;
+		}
 		if ( $row && '' !== $row['ref'] ) {
 			try {
-				$pdf = ggs_law_pdf( $row );
+				$pdf = 'cbicdocs' === $src ? ggs_law_cbic_pdf( $row ) : ggs_law_pdf( $row );
 			} catch ( Throwable $e ) {
 				wp_die( 'This document could not be fetched just now. Please try again later.', 'Not available', array( 'response' => 502, 'back_link' => true ) );
 			}

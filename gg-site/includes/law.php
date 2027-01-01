@@ -142,7 +142,8 @@ function ggs_law_start( $by ) {
 	}
 	$queue = array( array( 'cbic' ) );
 	foreach ( ggs_law_fixed_books() as $id => $b ) {
-		if ( 'itd' !== $b['src'] || ! ggs_law_pc_on() ) {
+		// Income-tax notifications only ever come from the office PC.
+		if ( 'itddocs' !== $b['src'] && ( 'itd' !== $b['src'] || ! ggs_law_pc_on() ) ) {
 			$queue[] = array( $b['src'], $id );
 		}
 	}
@@ -259,6 +260,18 @@ function ggs_law_step( $task, &$job ) {
 		array_unshift( $job['queue'], array( 'ic-page', $id, 'SECTION', 0 ), array( 'ic-page', $id, 'SCHEDULE', 0 ), array( 'ic-page', $id, 'RULE', 0 ), array( 'finish', $id ) );
 	} elseif ( 'ic-page' === $type ) {
 		ggs_law_ic_step( $id, $b, $task[2], $task[3], $job );
+	} elseif ( 'cbicdocs' === $type ) {
+		$tasks = array();
+		foreach ( array( 'Central Tax', 'Central Tax (Rate)', 'Integrated Tax', 'Integrated Tax (Rate)', 'Union Territory Tax', 'Union Territory Tax (Rate)', 'Compensation Cess', 'Compensation Cess (Rate)' ) as $c ) {
+			$tasks[] = array( 'cbic-docs', $id, 'notification', $c );
+		}
+		foreach ( array( 'circular', 'instruction', 'order' ) as $t ) {
+			$tasks[] = array( 'cbic-docs', $id, $t, '' );
+		}
+		$tasks[]      = array( 'finish', $id );
+		$job['queue'] = array_merge( $tasks, $job['queue'] );
+	} elseif ( 'cbic-docs' === $type ) {
+		ggs_law_cbic_docs( $id, $task[2], $task[3], $job );
 	} elseif ( 'finish' === $type ) {
 		ggs_law_finish( $id, $job );
 	}
@@ -326,6 +339,36 @@ function ggs_law_cbic_book( $id, $b, &$job ) {
 	}
 	$tasks[]      = array( 'finish', $id );
 	$job['queue'] = array_merge( $tasks, $job['queue'] );
+}
+
+/** One document in a list of notifications, circulars and the like. Newest sorts first. */
+function ggs_law_doc( $id, $key, $type, $number, $subject, $date, $ref, &$job ) {
+	$date = substr( (string) $date, 0, 10 );
+	$ts   = preg_match( '/^\d{4}-\d\d-\d\d$/', $date ) ? strtotime( $date . ' UTC' ) : 0;
+	$name = ggs_law_num( trim( $number . ( '' !== trim( $number ) && '' !== trim( $subject ) ? ' - ' : '' ) . $subject ), 700 );
+	ggs_law_save( $id, $key, array( 'kind' => 'doc', 'num' => $ts ? $date : '', 'name' => $name, 'chapter' => ucfirst( $type ), 'ord' => $ts ? -(int) floor( $ts / DAY_IN_SECONDS ) : 0, 'ref' => mb_substr( $ref, 0, 500 ) ), null, $job );
+}
+
+function ggs_law_cbic_docs( $id, $type, $category, &$job ) {
+	$paths = array(
+		'notification' => '/api/cbic-notification-msts/fetchNotificationByCategory/' . GGS_LAW_GST . '/' . rawurlencode( $category ),
+		'circular'     => '/api/cbic-circular-msts/fetchAllCircularsByTaxId/' . GGS_LAW_GST,
+		'instruction'  => '/api/cbic-instruction-msts?size=5000',
+		'order'        => '/api/cbic-order-msts?size=5000',
+	);
+	foreach ( ggs_law_cbic_list( $paths[ $type ] ) as $r ) {
+		$path = str_replace( '\\', '/', (string) ( isset( $r['docFilePath'] ) ? $r['docFilePath'] : '' ) );
+		$gst  = ( isset( $r['tax']['id'] ) && GGS_LAW_GST === $r['tax']['id'] ) || 0 === stripos( $path, 'tax_repository/gst/' );
+		// The instruction and order lists also carry customs and excise.
+		if ( ( isset( $r['isActive'] ) && 'N' === $r['isActive'] ) || ( ( 'instruction' === $type || 'order' === $type ) && ! $gst ) ) {
+			continue;
+		}
+		if ( ! preg_match( '/^tax_repository\/[^?#%]+\.pdf$/i', $path ) || false !== strpos( $path, '..' ) ) {
+			$path = '';
+		}
+		$date = ! empty( $r[ $type . 'Dt' ] ) ? $r[ $type . 'Dt' ] : ( isset( $r['issueDt'] ) ? $r['issueDt'] : '' );
+		ggs_law_doc( $id, $type[0] . (int) $r['id'], $type, isset( $r[ $type . 'No' ] ) ? $r[ $type . 'No' ] : '', isset( $r[ $type . 'Name' ] ) ? $r[ $type . 'Name' ] : '', $date, $path, $job );
+	}
 }
 
 /** Income tax: 200 sections or rules at a time, text included. */
@@ -403,7 +446,9 @@ function ggs_law_ic_step( $id, $b, $coll, $page, &$job ) {
 function ggs_law_finish( $id, &$job ) {
 	global $wpdb;
 	$t = ggs_law_table();
-	if ( empty( $job['bad'][ $id ] ) ) {
+	// Lists of notifications only ever grow: nothing is removed from them.
+	$docs = isset( ggs_law_books()[ $id ]['src'] ) && false !== strpos( ggs_law_books()[ $id ]['src'], 'docs' );
+	if ( empty( $job['bad'][ $id ] ) && ! $docs ) {
 		foreach ( array( 'sec', 'rule', 'sched' ) as $kind ) {
 			$had = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE book = %s AND kind = %s", $id, $kind ) ); // phpcs:ignore
 			$got = isset( $job['seen'][ $id ][ $kind ] ) ? $job['seen'][ $id ][ $kind ] : 0;
@@ -415,7 +460,7 @@ function ggs_law_finish( $id, &$job ) {
 			}
 		}
 	}
-	$count = array( 'sec' => 0, 'rule' => 0, 'sched' => 0 );
+	$count = array( 'sec' => 0, 'rule' => 0, 'sched' => 0, 'doc' => 0 );
 	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT kind, COUNT(*) n FROM $t WHERE book = %s GROUP BY kind", $id ), ARRAY_A ) as $r ) { // phpcs:ignore
 		$count[ $r['kind'] ] = (int) $r['n'];
 	}
@@ -483,11 +528,12 @@ function ggs_law_status_html() {
 		$o .= '</ul></div>';
 	}
 	$o .= ggs_law_pc_status_html();
-	$o .= '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Act</th><th>Sections</th><th>Rules</th><th>Updated on</th></tr></thead><tbody>';
+	$o .= '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Act</th><th>Sections</th><th>Rules</th><th>Documents</th><th>Updated on</th></tr></thead><tbody>';
 	foreach ( ggs_law_books() as $id => $b ) {
 		$c  = isset( $b['count'] ) ? $b['count'] : array( 'sec' => 0, 'rule' => 0 );
-		$n  = $c['sec'] + $c['rule'];
-		$o .= '<tr><td>' . ( $n ? '<a href="' . esc_url( ggs_law_url( $id ) ) . '">' . esc_html( $b['name'] ) . '</a>' : esc_html( $b['name'] ) ) . '</td><td>' . (int) $c['sec'] . '</td><td>' . (int) $c['rule'] . '</td><td>' . esc_html( isset( $b['updated'] ) ? $b['updated'] : '-' ) . '</td></tr>';
+		$d  = isset( $c['doc'] ) ? $c['doc'] : 0;
+		$n  = $c['sec'] + $c['rule'] + $d;
+		$o .= '<tr><td>' . ( $n ? '<a href="' . esc_url( ggs_law_url( $id ) ) . '">' . esc_html( $b['name'] ) . '</a>' : esc_html( $b['name'] ) ) . '</td><td>' . (int) $c['sec'] . '</td><td>' . (int) $c['rule'] . '</td><td>' . (int) $d . '</td><td>' . esc_html( isset( $b['updated'] ) ? $b['updated'] : '-' ) . '</td></tr>';
 	}
 	return $o . '</tbody></table>';
 }
