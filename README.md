@@ -11,7 +11,9 @@ The WordPress theme and plugin for the Garg Garg & Associates group website.
 Bare Acts and Rules are stored in the website's database and shown at `/law/…`, under each head's
 "Act & Rules" block. Refreshed daily at 2:50 PM India time and by **Acts & Rules → Sync now** in the
 dashboard. Sources: CBIC (GST), Income Tax Department, India Code. A government link is replaced only once
-the website holds that Act. Add a hosting cron job that calls `wp-cron.php` every 5 minutes so the time is kept.
+the website holds that Act.
+The Income Tax site refuses the hosting server, so `office-law-sync/` (run on the office PC) sends the
+Income-tax Acts and Rules. Make its key on the Acts & Rules page. Add a hosting cron job that calls `wp-cron.php` every 5 minutes so the time is kept.
 
 ## Releasing a change
 

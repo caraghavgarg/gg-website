@@ -142,7 +142,13 @@ function ggs_law_start( $by ) {
 	}
 	$queue = array( array( 'cbic' ) );
 	foreach ( ggs_law_fixed_books() as $id => $b ) {
-		$queue[] = array( $b['src'], $id );
+		if ( 'itd' !== $b['src'] || ! ggs_law_pc_on() ) {
+			$queue[] = array( $b['src'], $id );
+		}
+	}
+	// The office PC cannot be called from here: it looks for this note every 10 minutes.
+	if ( ggs_law_pc_on() && 'Sync now' === $by ) {
+		update_option( GGS_LAW_PC_ASK, time(), false );
 	}
 	ggs_law_job_set( array( 'running' => true, 'queue' => $queue, 'done' => 0, 'errors' => array(), 'bad' => array(), 'seen' => array(), 'step' => 'Starting', 'run' => time(), 'beat' => time(), 'added' => 0, 'changed' => 0, 'started' => wp_date( 'd-m-Y g:i A', null, new DateTimeZone( 'Asia/Kolkata' ) ), 'finished' => '', 'by' => $by ) );
 	ggs_law_next();
@@ -476,6 +482,7 @@ function ggs_law_status_html() {
 		}
 		$o .= '</ul></div>';
 	}
+	$o .= ggs_law_pc_status_html();
 	$o .= '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Act</th><th>Sections</th><th>Rules</th><th>Updated on</th></tr></thead><tbody>';
 	foreach ( ggs_law_books() as $id => $b ) {
 		$c  = isset( $b['count'] ) ? $b['count'] : array( 'sec' => 0, 'rule' => 0 );
@@ -494,6 +501,7 @@ function ggs_law_admin() {
 	echo '<p>The Acts and Rules on this website are refreshed every day at 2:50 PM (India time) from CBIC, the Income Tax Department and India Code.</p>';
 	echo '<p><button class="button button-primary" data-law="start">Sync now</button> <button class="button" data-law="stop">Stop</button> <button class="button" data-law="test">Test the sources</button> <span id="ggs-law-msg"></span></p>';
 	echo '<div id="ggs-law-status">' . ggs_law_status_html() . '</div>'; // phpcs:ignore
+	ggs_law_pc_settings_html();
 	echo '<h2>So that 2:50 PM is kept on time</h2><p>WordPress runs timed work only when someone visits the website. In the hosting control panel, under Cron Jobs, add this to run every 5 minutes:</p>';
 	echo '<p><code>wget -q -O /dev/null "' . esc_url( site_url( 'wp-cron.php?doing_wp_cron' ) ) . '"</code></p></div>';
 	?>
