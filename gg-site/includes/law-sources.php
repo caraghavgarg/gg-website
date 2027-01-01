@@ -61,59 +61,33 @@ function ggs_law_base( $src ) {
 /* ---------------------------------------------------------------- HTTP */
 
 /**
- * Some government sites leave out their middle certificate. Rather than switch checking off,
- * fetch that certificate from the address the site's own certificate names and check the whole
- * chain as usual against the trusted list that comes with WordPress.
+ * CBIC leaves its middle certificate out, so the hosting server cannot check its chain. The missing
+ * certificate (Sectigo's, from Mozilla's public certificate database) ships in certs/ and is added to
+ * WordPress's trusted list. Checking stays switched on.
  */
-function ggs_law_ca_with_intermediate( $url ) {
-	$host = wp_parse_url( $url, PHP_URL_HOST );
-	if ( ! $host || ! preg_match( '/\.(gov|nic)\.in$/', $host ) || ! function_exists( 'openssl_x509_parse' ) ) {
+function ggs_law_ca( $host ) {
+	if ( 'taxinformation.cbic.gov.in' !== $host ) {
 		return '';
 	}
-	$ctx = stream_context_create( array( 'ssl' => array( 'capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false, 'SNI_enabled' => true, 'peer_name' => $host ) ) );
-	$s   = @stream_socket_client( 'ssl://' . $host . ':443', $en, $es, 20, STREAM_CLIENT_CONNECT, $ctx ); // phpcs:ignore
-	if ( ! $s ) {
-		return '';
+	$file = trailingslashit( get_temp_dir() ) . 'ggs-law-ca-' . md5( GGS_VER . wp_salt() ) . '.pem';
+	if ( ! is_readable( $file ) ) {
+		// phpcs:ignore WordPress.WP.AlternativeFunctions
+		file_put_contents( $file, file_get_contents( ABSPATH . WPINC . '/certificates/ca-bundle.crt' ) . "\n" . file_get_contents( GGS_DIR . 'certs/cbic-chain.pem' ) );
 	}
-	$p = stream_context_get_params( $s );
-	fclose( $s ); // phpcs:ignore
-	$cert  = isset( $p['options']['ssl']['peer_certificate'] ) ? openssl_x509_parse( $p['options']['ssl']['peer_certificate'] ) : false;
-	$extra = '';
-	for ( $i = 0; $cert && $i < 3; $i++ ) {
-		if ( empty( $cert['extensions']['authorityInfoAccess'] ) || ! preg_match( '/CA Issuers - URI:(\S+)/', $cert['extensions']['authorityInfoAccess'], $m ) ) {
-			break;
-		}
-		$r = wp_safe_remote_get( $m[1], array( 'timeout' => 20 ) );
-		if ( is_wp_error( $r ) || 200 !== wp_remote_retrieve_response_code( $r ) ) {
-			break;
-		}
-		$body = wp_remote_retrieve_body( $r );
-		$pem  = false !== strpos( $body, 'BEGIN CERTIFICATE' ) ? $body : "-----BEGIN CERTIFICATE-----\n" . chunk_split( base64_encode( $body ), 64, "\n" ) . "-----END CERTIFICATE-----\n";
-		$cert = openssl_x509_parse( $pem );
-		if ( ! $cert || $cert['subject'] === $cert['issuer'] ) {
-			break; // A root must already be trusted; never add one.
-		}
-		$extra .= trim( $pem ) . "\n";
-	}
-	if ( '' === $extra ) {
-		return '';
-	}
-	$file = trailingslashit( get_temp_dir() ) . 'ggs-law-ca-' . md5( $host . wp_salt() ) . '.pem';
-	// phpcs:ignore WordPress.WP.AlternativeFunctions
-	file_put_contents( $file, file_get_contents( ABSPATH . WPINC . '/certificates/ca-bundle.crt' ) . "\n" . $extra );
-	return $file;
+	return is_readable( $file ) ? $file : '';
 }
 
 /** One request, tried up to three times. Returns array( status, body ). */
 function ggs_law_http( $url, $method = 'GET', $headers = array() ) {
-	static $ca = array();
 	$host = (string) wp_parse_url( $url, PHP_URL_HOST );
-	$args = array( 'method' => $method, 'timeout' => 60, 'headers' => $headers, 'limit_response_size' => 30 * MB_IN_BYTES );
-	$err  = '';
+	// Says plainly who is asking.
+	$args = array( 'method' => $method, 'timeout' => 60, 'headers' => $headers, 'limit_response_size' => 30 * MB_IN_BYTES, 'user-agent' => 'GG-Associates-Law/1.0 (+' . home_url( '/' ) . ')' );
+	$ca   = ggs_law_ca( $host );
+	if ( $ca ) {
+		$args['sslcertificates'] = $ca;
+	}
+	$err = '';
 	for ( $i = 0; $i < 3; $i++ ) {
-		if ( ! empty( $ca[ $host ] ) ) {
-			$args['sslcertificates'] = $ca[ $host ];
-		}
 		$r = wp_remote_request( $url, $args );
 		if ( ! is_wp_error( $r ) ) {
 			$code = (int) wp_remote_retrieve_response_code( $r );
@@ -123,10 +97,6 @@ function ggs_law_http( $url, $method = 'GET', $headers = array() ) {
 			$err = $host . ' answered ' . $code;
 		} else {
 			$err = $host . ': ' . $r->get_error_message();
-			if ( ! isset( $ca[ $host ] ) && preg_match( '/certificate|SSL|cURL error (35|51|60)/i', $err ) ) {
-				$ca[ $host ] = ggs_law_ca_with_intermediate( $url );
-				continue;
-			}
 		}
 		sleep( $i + 1 );
 	}
