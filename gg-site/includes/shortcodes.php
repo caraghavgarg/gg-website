@@ -274,7 +274,15 @@ add_shortcode( 'gg_hub', function ( $atts ) {
 			$body .= '<p><a class="gg-text-link" href="' . esc_url( home_url( '/calculators/' ) ) . '">All calculators →</a></p>';
 			$out  .= $body;
 		} else {
-			$out .= '<div class="gg-cards">' . implode( '', array_map( 'ggs_hub_card', $d[ $id ] ) ) . '</div>';
+			$cards = $d[ $id ];
+			if ( 'acts' === $id ) {
+				// Acts kept on this website take the place of the government links they cover.
+				$local = ggs_law_cards( $key );
+				$cards = array_merge( $local, array_filter( $cards, function ( $c ) use ( $key ) {
+					return empty( $c[3] ) || ! ggs_law_covers( $key, $c[3] );
+				} ) );
+			}
+			$out .= '<div class="gg-cards">' . implode( '', array_map( 'ggs_hub_card', $cards ) ) . '</div>';
 		}
 		$out .= '</section>';
 	}
@@ -285,7 +293,7 @@ add_shortcode( 'gg_hub', function ( $atts ) {
 		}
 	}
 	$out .= '<nav class="gg-chips gg-chips--quiet" aria-label="Other heads"><span>Also in Acts &amp; Rules:</span>' . implode( '', $others ) . '</nav>';
-	return $out . '<p class="gg-note">Links open the official government websites, so you always see the current, amended law.</p>';
+	return $out . '<p class="gg-note">' . ( ggs_law_ready( $key ) ? 'Acts and Rules marked “On this site” are refreshed daily from the official sources. Links marked ↗ open official government websites.' : 'Links open the official government websites, so you always see the current, amended law.' ) . '</p>';
 } );
 
 /** [gg_tool name="..."]: a self-contained tool from assets/tools, shown full width and sized to its content. */

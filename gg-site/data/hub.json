@@ -16,17 +16,20 @@
     [
      "Income-tax Act, 2025",
      "In force from 1 April 2026 – full text, FAQs and transition notes",
-     "https://www.incometaxindia.gov.in/en/income-tax-act-202511"
+     "https://www.incometaxindia.gov.in/en/income-tax-act-202511",
+     "income-tax-act-2025"
     ],
     [
      "Income-tax Rules, 2026",
      "Notification No. 22/2026, G.S.R. 198(E) dated 20-03-2026",
-     "https://www.incometaxindia.gov.in/w/notification-no.-22/2026-f.-no.-370142/41/2025-tpl-/-g.s.r.-198-e-"
+     "https://www.incometaxindia.gov.in/w/notification-no.-22/2026-f.-no.-370142/41/2025-tpl-/-g.s.r.-198-e-",
+     "income-tax-act-2025:rule"
     ],
     [
      "Income-tax Act, 1961 & Rules, 1962",
      "For FY 2025-26 and earlier years – under Tax Laws & Rules",
-     "https://www.incometaxindia.gov.in/"
+     "https://www.incometaxindia.gov.in/",
+     "income-tax-act-1961"
     ],
     [
      "Section mapping: 1961 Act ↔ 2025 Act",
@@ -100,22 +103,26 @@
     [
      "CGST Act, 2017 & amendments",
      "GST Council – Central GST Acts, amendment Acts, Finance Acts",
-     "https://gstcouncil.gov.in/central-gst"
+     "https://gstcouncil.gov.in/central-gst",
+     "*"
     ],
     [
      "CGST Rules, 2017",
      "GST Council – Rules (Part A) and Forms (Part B)",
-     "https://gstcouncil.gov.in/CGST-Rules"
+     "https://gstcouncil.gov.in/CGST-Rules",
+     "*:rule"
     ],
     [
      "IGST, UTGST & Compensation Cess Acts",
      "GST Council – all GST legislation index",
-     "https://gstcouncil.gov.in/sitemap"
+     "https://gstcouncil.gov.in/sitemap",
+     "*"
     ],
     [
      "CBIC Tax Information portal",
      "Section-wise Acts, Rules, Forms, Notifications & Circulars",
-     "https://taxinformation.cbic.gov.in/"
+     "https://taxinformation.cbic.gov.in/",
+     "*"
     ],
     [
      "Haryana GST Act & Rules",
@@ -192,7 +199,8 @@
     [
      "Acts & Rules – MCA",
      "Companies Act 2013, LLP Act 2008, Competition Act and other Acts with Rules",
-     "https://www.mca.gov.in/content/mca/global/en/acts-rules.html"
+     "https://www.mca.gov.in/content/mca/global/en/acts-rules.html",
+     "companies-act-2013 llp-act-2008"
     ],
     [
      "MCA E-Book – Notifications",
@@ -250,17 +258,20 @@
     [
      "Labour Codes – Ministry of Labour",
      "Code on Wages, IR Code, Social Security Code, OSH Code & Central Rules",
-     "https://www.labour.gov.in/offerings/schemes-and-services/details/labour-codes-gzNzQzMtQWa"
+     "https://www.labour.gov.in/offerings/schemes-and-services/details/labour-codes-gzNzQzMtQWa",
+     "code-on-wages-2019 industrial-relations-code-2020 code-on-social-security-2020 occupational-safety-code-2020"
     ],
     [
      "Text of the four Labour Codes (PDF)",
      "Ministry of Labour & Employment compilation",
-     "https://labour.gov.in/sites/default/files/labour_code_eng.pdf"
+     "https://labour.gov.in/sites/default/files/labour_code_eng.pdf",
+     "code-on-wages-2019 industrial-relations-code-2020 code-on-social-security-2020 occupational-safety-code-2020"
     ],
     [
      "Code on Social Security, 2020",
      "India Code – official text (PF, ESI, gratuity, maternity, gig workers)",
-     "https://www.indiacode.nic.in/handle/123456789/16823"
+     "https://www.indiacode.nic.in/handle/123456789/16823",
+     "code-on-social-security-2020"
     ],
     [
      "What's new – Ministry of Labour",
@@ -311,12 +322,14 @@
     [
      "India Code",
      "Official repository of all Central and State Acts",
-     "https://www.indiacode.nic.in/"
+     "https://www.indiacode.nic.in/",
+     "*"
     ],
     [
      "Labour Codes – Ministry of Labour",
      "Code on Wages, IR Code, Social Security Code, OSH Code & Central Rules",
-     "https://www.labour.gov.in/offerings/schemes-and-services/details/labour-codes-gzNzQzMtQWa"
+     "https://www.labour.gov.in/offerings/schemes-and-services/details/labour-codes-gzNzQzMtQWa",
+     "*"
     ]
    ],
    "forms": [
@@ -372,7 +385,8 @@
     [
      "Insolvency and Bankruptcy Code, 2016",
      "IBBI – Code, regulations and valuation rules",
-     "https://ibbi.gov.in/"
+     "https://ibbi.gov.in/",
+     "ibc-2016"
     ],
     [
      "SEBI Acts & Regulations",
@@ -382,7 +396,8 @@
     [
      "India Code – Banking & finance Acts",
      "Banking Regulation Act, RBI Act, SARFAESI and other Central Acts",
-     "https://www.indiacode.nic.in/"
+     "https://www.indiacode.nic.in/",
+     "*"
     ]
    ],
    "forms": [
