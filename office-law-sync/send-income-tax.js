@@ -15,6 +15,22 @@ const BOOKS = [
 const here = f => path.join(__dirname, f);
 const read = (f, d) => { try { return fs.readFileSync(here(f), 'utf8').trim(); } catch (e) { return d; } };
 const say = t => { const line = new Date().toLocaleString('en-IN') + '  ' + t; console.log(line); try { fs.appendFileSync(here('log.txt'), line + '\n'); } catch (e) { } };
+/* The key is kept in the Windows user's own profile, not in this folder. A key.txt found here is moved there. */
+function readKey() {
+  if (process.env.LAWSYNC_KEY) return process.env.LAWSYNC_KEY;
+  if (!process.env.APPDATA) return read('key.txt', '');
+  const dir = path.join(process.env.APPDATA, 'GG-Law-Sync'), kept = path.join(dir, 'key.txt');
+  const old = read('key.txt', '');
+  if (old) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(kept, old);
+      if (fs.readFileSync(kept, 'utf8') === old) { fs.rmSync(here('key.txt')); say('Key moved to your Windows profile.'); }
+    } catch (e) { say('Could not move the key: ' + why(e)); }
+    return old;
+  }
+  try { return fs.readFileSync(kept, 'utf8').trim(); } catch (e) { return ''; }
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const why = e => e.message + (e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : '');
 
@@ -156,7 +172,7 @@ function india() {
 }
 
 (async () => {
-  const key = process.env.LAWSYNC_KEY || read('key.txt', '');
+  const key = readKey();
   if (!key) { say('No key. Run SETUP.bat first.'); process.exit(1); }
   /* one at a time */
   const lock = here('running.lock');

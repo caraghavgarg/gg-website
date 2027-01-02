@@ -9,4 +9,4 @@ REMOVE.bat    stop the job and delete the key
 log.txt       what happened
 
 The job looks every 10 minutes while someone is signed in to Windows. It sends after 2:50 PM each day,
-or when "Sync now" is pressed on the website. key.txt is private: do not share it.
+or when "Sync now" is pressed on the website. The key is kept in your own Windows profile (%APPDATA%\GG-Law-Sync), not in this folder. Do not share it.

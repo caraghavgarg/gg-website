@@ -6,7 +6,9 @@ where node >nul 2>nul || (echo Node.js was not found on this computer. & pause &
 echo On the website open Acts and Rules, press "Make a new key", and copy it.
 set /p KEY=Paste the key here and press Enter: 
 if "%KEY%"=="" (echo No key given. & pause & exit /b 1)
->key.txt echo %KEY%
+if not exist "%APPDATA%\GG-Law-Sync" mkdir "%APPDATA%\GG-Law-Sync"
+>"%APPDATA%\GG-Law-Sync\key.txt" echo %KEY%
+del key.txt 2>nul
 schtasks /create /f /tn "GG Website Income Tax" /sc minute /mo 10 /tr "wscript.exe \"%~dp0run-hidden.vbs\""
 if errorlevel 1 (echo The scheduled job could not be created. & pause & exit /b 1)
 echo.
